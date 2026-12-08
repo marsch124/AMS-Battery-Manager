@@ -1,0 +1,104 @@
+import Foundation
+
+/// The coach line: one plain piece of advice on top of the panel, picked from the live figures.
+public struct Coach: Equatable {
+    /// How loud the line is: all fine (green), worth a look (amber), harmful (red).
+    public enum Tone: String, Equatable { case fine, note, harm }
+    public var tone: Tone
+    public var text: String
+
+    public init(tone: Tone, text: String) { self.tone = tone; self.text = text }
+
+    /// `clock`: writes a moment as "07:00".
+    public static func line(reading: Reading, hold: Hold, phase: Steering.Phase, charger: ChargerCheck.Verdict,
+                            left: TimeLeft.Answer, clock: (Double) -> String) -> Coach {
+        let degrees = reading.temperature.map { Words.degrees($0) } ?? ""
+        let heat = Heat.level(reading.temperature)
+        if heat == .hot {
+            if phase == .heatPause {
+                return Coach(tone: .harm, text: "Hot (\(degrees)). Filling up waits until the battery has cooled.")
+            }
+            return Coach(tone: .harm, text: reading.charging ? "Hot (\(degrees)) while charging. Give the Mac air, or unplug for a while."
+                                                              : "The battery is hot (\(degrees)). Give the Mac some air.")
+        }
+        if !reading.plugged, reading.level <= 10 { return Coach(tone: .harm, text: "Nearly empty. Plug in now.") }
+        if !reading.plugged, reading.level <= LowPowerRule.level { return Coach(tone: .note, text: "Getting low. Plug in when you can.") }
+        if charger == .tooWeak { return Coach(tone: .note, text: "This charger gives less than the Mac uses. The battery is emptying.") }
+        switch phase {
+        case .heatPause:
+            return Coach(tone: .note, text: "Filling up waits until the battery has cooled (\(degrees)).")
+        case .fillOnce:
+            return Coach(tone: .fine, text: reading.full || reading.level >= 100 ? "Full. Your level counts again once you unplug."
+                                                                                  : "Filling up to 100 % once. Your level counts again once you unplug.")
+        case .fullByFilling(let deadline):
+            return Coach(tone: .fine, text: "Filling up, to be full by \(clock(deadline)).")
+        case .fullByWaiting(let deadline, let start):
+            return Coach(tone: .fine, text: "Holding at \(hold.limit) % until \(clock(start)), then filling up for \(clock(deadline)).")
+        case .off, .holding:
+            break
+        }
+        if reading.plugged {
+            if hold.holding(reading) { return Coach(tone: .fine, text: "Holding at \(hold.limit) %. All fine.") }
+            if phase == .off || hold.limit >= 100 {
+                if reading.level >= 95 { return Coach(tone: .note, text: "Full and at the plug. Holding at 80 % is kinder to the battery.") }
+                if !hold.supported { return Coach(tone: .fine, text: "Charging to 100 %. This Mac has no charge limit to hold a level.") }
+            }
+            if heat == .warm, reading.charging {
+                return Coach(tone: .note, text: "A little warm (\(degrees)) while charging. Fine, but cooler is kinder.")
+            }
+            if reading.charging {
+                let words = TimeLeft.words(left)
+                return Coach(tone: .fine, text: "Charging" + (words.isEmpty ? "." : ": " + words + "."))
+            }
+            return Coach(tone: .fine, text: "At the plug. All fine.")
+        }
+        if heat == .warm { return Coach(tone: .note, text: "A little warm (\(degrees)). Fine, but cooler is kinder.") }
+        let words = TimeLeft.words(left)
+        return Coach(tone: .fine, text: "On battery" + (words.isEmpty ? "." : ", about " + words + "."))
+    }
+}
+
+/// The mark in the menu bar: a small battery, plain while all is fine.
+public struct Mark: Equatable {
+    /// What is drawn inside the battery besides its filling.
+    public enum Sign: String, Equatable { case none, bolt, plug }
+    /// Colour only when it matters: green while the Mac holds your level, amber when the battery needs your eye.
+    public enum Tint: String, Equatable { case plain, green, amber }
+
+    /// 0 to 1.
+    public var fill: Double
+    public var sign: Sign
+    public var tint: Tint
+
+    public init(fill: Double, sign: Sign, tint: Tint) { self.fill = fill; self.sign = sign; self.tint = tint }
+
+    public init(reading: Reading, hold: Hold) {
+        fill = Double(max(0, min(100, reading.level))) / 100
+        sign = reading.charging ? .bolt : reading.plugged ? .plug : .none
+        let low = !reading.plugged && reading.level <= LowPowerRule.level
+        if low || Heat.level(reading.temperature) == .hot {
+            tint = .amber
+        } else if hold.holding(reading) {
+            tint = .green
+        } else {
+            tint = .plain
+        }
+    }
+
+    /// What hovering over the mark says.
+    public static func hover(reading: Reading, flow: Flow, left: TimeLeft.Answer, hold: Hold) -> String {
+        var parts = [Words.percent(reading.level)]
+        if hold.holding(reading) {
+            parts.append("holding at \(hold.limit) %")
+        } else if reading.charging {
+            parts.append("charging " + Words.signedWatts(flow.toBattery))
+        } else if reading.plugged {
+            parts.append("at the plug")
+        } else {
+            parts.append("on battery " + Words.signedWatts(flow.toBattery))
+        }
+        let words = TimeLeft.words(left)
+        if !words.isEmpty { parts.append(words) }
+        return parts.joined(separator: " · ")
+    }
+}
