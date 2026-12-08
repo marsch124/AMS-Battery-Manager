@@ -242,7 +242,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     }
     static func pulseShade(_ step: Int) -> CGFloat { 1 - 0.75 * CGFloat(step) / CGFloat(pulseSteps) }
 
-    /// The battery mark, 20 % smaller than before 0.3 (22 × 15 points, was 27 × 18). The filling has the level's colour;
+    /// The battery mark: 22 points wide; since 0.5.3 (his ask) 12 points tall instead of 8.8 — it grows 2.4 points up and
+    /// 0.8 down from where it was, in an 18-point-tall picture (was 15). The filling has the level's colour;
     /// outline and sign stay black by day and white by night. Its colours settle when the Mac draws it.
     static func image(_ mark: Mark, boltShade: CGFloat = 1) -> NSImage {
         // Under 20 % the level stands as a small red figure right of the battery (0.5.2, his ask; left and 12 pt before).
@@ -251,25 +252,25 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
                                                               .foregroundColor: Ink.barRed])
         }
         let trail: CGFloat = figure.map { ceil($0.size().width) + 2 } ?? 0
-        let image = NSImage(size: NSSize(width: 22 + trail, height: 15), flipped: false) { _ in
+        let image = NSImage(size: NSSize(width: 22 + trail, height: 18), flipped: false) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             if let figure {
                 let size = figure.size()
-                figure.draw(at: NSPoint(x: 22 + 2, y: (15 - size.height) / 2))
+                figure.draw(at: NSPoint(x: 22 + 2, y: 9.6 - size.height / 2))
             }
             // Drawn on the old 27 × 18 grid, scaled to 0.8.
-            context.translateBy(x: 0, y: 0.1)
+            context.translateBy(x: 0, y: 1.6)
             context.scaleBy(x: 0.8, y: 0.8)
             let colour: NSColor = mark.tint == .green ? Ink.barGreen : mark.tint == .yellow ? Ink.barYellow : Ink.barRed
             let ink = Ink.bar
             // The body and the small nub on its right.
-            let body = CGRect(x: 1.5, y: 3.5, width: 21, height: 11)
+            let body = CGRect(x: 1.5, y: 2.5, width: 21, height: 15)
             context.setStrokeColor(ink.withAlphaComponent(0.6).cgColor)
             context.setLineWidth(1.4)
-            context.addPath(CGPath(roundedRect: body, cornerWidth: 3.4, cornerHeight: 3.4, transform: nil))
+            context.addPath(CGPath(roundedRect: body, cornerWidth: 3.8, cornerHeight: 3.8, transform: nil))
             context.strokePath()
             context.setFillColor(ink.withAlphaComponent(0.6).cgColor)
-            context.addPath(CGPath(roundedRect: CGRect(x: 23.7, y: 7, width: 1.8, height: 4), cornerWidth: 0.9, cornerHeight: 0.9, transform: nil))
+            context.addPath(CGPath(roundedRect: CGRect(x: 23.7, y: 7.5, width: 1.8, height: 5), cornerWidth: 0.9, cornerHeight: 0.9, transform: nil))
             context.fillPath()
             // The filling, in the level's colour.
             let room = body.insetBy(dx: 2, dy: 2)
@@ -293,15 +294,18 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
                 sign.addRoundedRect(in: CGRect(x: 8.8, y: 6.8, width: 6.4, height: 4.2), cornerWidth: 1.6, cornerHeight: 1.6)
                 sign.addRect(CGRect(x: 11.35, y: 4.0, width: 1.3, height: 3.0))
             }
+            // The signs were drawn for the old, lower body (middle at 9): moved to the new middle (10) and 20 % larger.
+            var grow = CGAffineTransform(translationX: 12, y: 10).scaledBy(x: 1.2, y: 1.2).translatedBy(x: -12, y: -9)
+            let shape: CGPath = sign.copy(using: &grow) ?? sign
             if mark.sign != .none {
                 context.setBlendMode(.clear)
                 context.setLineWidth(2.4)
                 context.setLineJoin(.round)
-                context.addPath(sign)
+                context.addPath(shape)
                 context.drawPath(using: .fillStroke)
                 context.setBlendMode(.normal)
                 context.setFillColor(ink.withAlphaComponent(mark.sign == .bolt ? boltShade : 1).cgColor)
-                context.addPath(sign)
+                context.addPath(shape)
                 context.fillPath()
             }
             return true

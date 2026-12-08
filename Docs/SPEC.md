@@ -24,7 +24,7 @@ Code layout: `Core/` (Swift package `BatteryCore`: every rule, with tests) · `A
 
 ## 2. The menu bar mark
 
-A small battery drawn by the app (22 × 15 points since 0.3; before 27 × 18 — drawn on the old grid, scaled to 0.8): an outline with rounded corners, a small nub on the right, a filling inside, and an optional sign in the middle.
+A small battery drawn by the app (picture 22 × 18 points since 0.5.3, body 12 pt tall, grown 2.4 pt up and 0.8 pt down from 0.3's 22 × 15 with an 8.8 pt body; before 0.3 27 × 18 — drawn on the old grid, scaled to 0.8; signs 20 % larger since 0.5.3): an outline with rounded corners, a small nub on the right, a filling inside, and an optional sign in the middle.
 
 **Filling.** The level in per cent, drawn in steps of five points (the level is rounded to the nearest 5 before drawing; a redraw happens only when the step, sign or tint changes, because every redraw of a menu bar item costs the Mac a little). A very low level still shows a sliver (minimum width 2.2 points).
 

@@ -191,6 +191,12 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.5.3", date: "8 December 2026", groups: [
+            NewsGroup(title: "Changed", items: [
+                "The battery in the menu bar is taller: 12 points high, was 8.8. It grows mostly upward (2.4 points up, 0.8 down), so it looks less flat. It stays 22 points wide.",
+                "The bolt and the plug inside it are a fifth larger to match, and the small red figure under 20 % sits in the middle of the taller battery.",
+            ]),
+        ]),
         NewsEntry(version: "0.5.2", date: "8 December 2026", groups: [
             NewsGroup(title: "Changed", items: [
                 "Under 20 % the red figure in the menu bar now stands to the right of the battery, and smaller: 9.5 points, was 12 points on the left.",
