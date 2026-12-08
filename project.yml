@@ -21,8 +21,8 @@ targets:
       path: App/Config/Info.plist
       properties:
         CFBundleDisplayName: AMS Battery Manager
-        CFBundleShortVersionString: "0.5.3"
-        CFBundleVersion: "9"
+        CFBundleShortVersionString: "0.5.4"
+        CFBundleVersion: "10"
         CFBundleIconFile: AppIcon
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.utilities
@@ -32,8 +32,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSBatteryManager
         SWIFT_VERSION: "5.0"
-        MARKETING_VERSION: "0.5.3"
-        CURRENT_PROJECT_VERSION: "9"
+        MARKETING_VERSION: "0.5.4"
+        CURRENT_PROJECT_VERSION: "10"
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: Apple Development
         DEVELOPMENT_TEAM: D24ENP83QQ

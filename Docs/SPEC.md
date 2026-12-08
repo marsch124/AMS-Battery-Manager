@@ -633,3 +633,7 @@ Not covered by tests: anything that touches the Mac (the private charge-limit do
 - The charger tile shows the charger's watts and verdict; its name is only in the hover text.
 - The health list is never trimmed and only grows by one entry a day.
 - Other batteries list only Bluetooth devices connected now.
+
+## 23. Course line (0.5.4, build 10, 8 Dec 2026)
+
+The first line of How it works (id `guide-course`, slate words) says "Course: learn it with a practice screen" and opens the course, https://claude.ai/artifact/BTVTH5Q28BonrpULUD3GHY, in the browser. Nothing else changed.

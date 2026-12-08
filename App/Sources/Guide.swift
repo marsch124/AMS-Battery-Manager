@@ -191,6 +191,11 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.5.4", date: "8 December 2026", groups: [
+            NewsGroup(title: "New", items: [
+                "How it works starts with a line, \"Course: learn it with a practice screen\", that opens this app's course in the browser: a practice screen where you try every part without touching your own battery.",
+            ]),
+        ]),
         NewsEntry(version: "0.5.3", date: "8 December 2026", groups: [
             NewsGroup(title: "Changed", items: [
                 "The battery in the menu bar is taller: 12 points high, was 8.8. It grows mostly upward (2.4 points up, 0.8 down), so it looks less flat. It stays 22 points wide.",

@@ -418,6 +418,11 @@ struct SettingsView: View {
 
     private var guidePage: some View {
         VStack(alignment: .leading, spacing: 8) {
+            Link(destination: URL(string: "https://claude.ai/artifact/BTVTH5Q28BonrpULUD3GHY")!) {
+                Text("Course: learn it with a practice screen").font(.callout.weight(.semibold))
+                    .foregroundStyle(Part.pages.words(scheme))
+            }
+            .accessibilityIdentifier("guide-course")
             ForEach(Guide.parts) { part in guidePart(part) }
             signsCard
         }
