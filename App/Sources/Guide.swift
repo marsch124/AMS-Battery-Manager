@@ -163,7 +163,7 @@ enum Guide {
     static let signs: [GuideSign] = [
         GuideSign(look: .mark(Mark(fill: 0.7, sign: .none, tint: .green)), name: "Green mark", meaning: "More than 40 % left."),
         GuideSign(look: .mark(Mark(fill: 0.3, sign: .none, tint: .yellow)), name: "Yellow mark", meaning: "20 to 40 % left."),
-        GuideSign(look: .mark(Mark(fill: 0.12, sign: .none, tint: .red, number: 12)), name: "Red mark with a figure", meaning: "Under 20 % left: plug in soon. The figure is your level."),
+        GuideSign(look: .mark(Mark(fill: 0.12, sign: .none, tint: .red, number: 12)), name: "Red mark with a figure", meaning: "Under 20 % left: plug in soon. The small figure right of it is your level."),
         GuideSign(look: .mark(Mark(fill: 0.6, sign: .bolt, tint: .green)), name: "Bolt in the mark", meaning: "Watts really go into the battery; the bolt glows slowly on and off."),
         GuideSign(look: .mark(Mark(fill: 0.8, sign: .plug, tint: .green)), name: "Plug in the mark", meaning: "At the plug, but nothing goes into the battery (holding, or the charger is too weak)."),
         GuideSign(look: .dot(.level), name: "Truth run steps", meaning: "Four small bars: a filled bar is a step done or now, a pale bar is a step still to come."),
@@ -191,6 +191,11 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.5.2", date: "8 December 2026", groups: [
+            NewsGroup(title: "Changed", items: [
+                "Under 20 % the red figure in the menu bar now stands to the right of the battery, and smaller: 9.5 points, was 12 points on the left.",
+            ]),
+        ]),
         NewsEntry(version: "0.5.1", date: "8 December 2026", groups: [
             NewsGroup(title: "Changed", items: [
                 "The Mac and Battery boxes in the power river are now a washed-out blue, the charger's own blue made paler, and so are the streams into them. Before: Mac purple, Battery green. The Charger box stays full blue.",
