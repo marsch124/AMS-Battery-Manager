@@ -68,12 +68,17 @@ public struct Coach: Equatable {
     }
 }
 
-/// The mark in the menu bar: a small battery, plain while all is fine.
+/// The mark in the menu bar: a small battery whose colour tells the level.
 public struct Mark: Equatable {
     /// What is drawn inside the battery besides its filling.
     public enum Sign: String, Equatable { case none, bolt, plug }
-    /// Colour only when it matters: green while the Mac holds your level, amber when the battery needs your eye.
-    public enum Tint: String, Equatable { case plain, green, amber }
+    /// The colour tells the level (0.3, his ask): green above 40 %, yellow from 20 to 40 %, red under 20 %.
+    public enum Tint: String, Equatable { case green, yellow, red }
+
+    /// Above this the mark is green.
+    public static let greenAbove = 40
+    /// Under this the mark is red.
+    public static let redUnder = 20
 
     /// 0 to 1.
     public var fill: Double
@@ -85,14 +90,14 @@ public struct Mark: Equatable {
     public init(reading: Reading, hold: Hold) {
         fill = Double(max(0, min(100, reading.level))) / 100
         sign = reading.filling ? .bolt : reading.plugged ? .plug : .none
-        let low = !reading.plugged && reading.level <= LowPowerRule.level
-        if low || Heat.level(reading.temperature) == .hot {
-            tint = .amber
-        } else if hold.holding(reading) {
-            tint = .green
-        } else {
-            tint = .plain
-        }
+        tint = Self.tint(level: reading.level)
+    }
+
+    /// The colour for a level.
+    public static func tint(level: Int) -> Tint {
+        if level > greenAbove { return .green }
+        if level < redUnder { return .red }
+        return .yellow
     }
 
     /// What hovering over the mark says.

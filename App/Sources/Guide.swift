@@ -55,10 +55,9 @@ enum Guide {
     static let parts: [GuidePart] = [
         GuidePart(title: "The mark in the menu bar", symbol: "battery.75percent", part: .battery, picture: "guide-mark", lines: lines([
             "A small battery shows how full the Mac is.",
-            "A bolt inside means it is charging.",
+            "Its filling is green above 40 %, yellow from 20 to 40 %, red under 20 %.",
+            "A bolt inside means it is charging; it glows slowly on and off.",
             "A plug inside means it is at the plug and not charging.",
-            "The mark turns green while the Mac holds your level, and amber when the battery is low or hot.",
-            "In every other case it stays plain, black by day and white by night.",
         ])),
         GuidePart(title: "The panel", symbol: "rectangle.grid.1x2.fill", part: .pages, picture: "guide-panel", lines: lines([
             "The top line says in a few words how the battery is doing.",
@@ -155,12 +154,11 @@ enum Guide {
     ]
 
     static let signs: [GuideSign] = [
-        GuideSign(look: .mark(Mark(fill: 0.6, sign: .none, tint: .plain)), name: "Plain mark",
-                  meaning: "The fill is your level. Plain means nothing needs you."),
-        GuideSign(look: .mark(Mark(fill: 0.6, sign: .bolt, tint: .plain)), name: "Bolt in the mark", meaning: "Watts really go into the battery."),
-        GuideSign(look: .mark(Mark(fill: 0.8, sign: .plug, tint: .plain)), name: "Plug in the mark", meaning: "At the plug, but nothing goes into the battery (holding, or the charger is too weak)."),
-        GuideSign(look: .mark(Mark(fill: 0.8, sign: .plug, tint: .green)), name: "Green mark", meaning: "The Mac holds your level."),
-        GuideSign(look: .mark(Mark(fill: 0.15, sign: .none, tint: .amber)), name: "Amber mark", meaning: "The battery is low or hot."),
+        GuideSign(look: .mark(Mark(fill: 0.7, sign: .none, tint: .green)), name: "Green mark", meaning: "More than 40 % left."),
+        GuideSign(look: .mark(Mark(fill: 0.3, sign: .none, tint: .yellow)), name: "Yellow mark", meaning: "20 to 40 % left."),
+        GuideSign(look: .mark(Mark(fill: 0.12, sign: .none, tint: .red)), name: "Red mark", meaning: "Under 20 % left: plug in soon."),
+        GuideSign(look: .mark(Mark(fill: 0.6, sign: .bolt, tint: .green)), name: "Bolt in the mark", meaning: "Watts really go into the battery; the bolt glows slowly on and off."),
+        GuideSign(look: .mark(Mark(fill: 0.8, sign: .plug, tint: .green)), name: "Plug in the mark", meaning: "At the plug, but nothing goes into the battery (holding, or the charger is too weak)."),
         GuideSign(look: .dot(.level), name: "Truth run steps", meaning: "Four small bars: a filled bar is a step done or now, a pale bar is a step still to come."),
         GuideSign(look: .dot(.note), name: "Amber cable light", meaning: "The light on the cable: the Mac is still filling."),
         GuideSign(look: .dot(.battery), name: "Green cable light", meaning: "The light on the cable: your level is reached."),
@@ -168,7 +166,7 @@ enum Guide {
         GuideSign(look: .symbol("bolt.fill", .battery), name: "Bolt next to your level", meaning: "Watts really go into the battery."),
         GuideSign(look: .symbol("exclamationmark.triangle.fill", .note), name: "Amber ring around a tile", meaning: "This needs your eye: health under 80 %, cells apart, or the charger too weak. Click the tile for what to do."),
         GuideSign(look: .symbol("exclamationmark.triangle.fill", .harm), name: "Red ring around a tile", meaning: "This harms the battery: it is hot."),
-        GuideSign(look: .dot(.note), name: "Amber level", meaning: "Your level turns amber at 20 % or lower off the charger, like the mark."),
+        GuideSign(look: .dot(.note), name: "Amber level", meaning: "The figure in the panel turns amber at 20 % or lower off the charger."),
         GuideSign(look: .symbol("ellipsis", .charger), name: "Moving sparks in the river", meaning: "Power flowing; the faster, the more watts."),
         GuideSign(look: .symbol("square.split.2x1.fill", .cells), name: "Bars in the cells tile", meaning: "One bar per cell, as high as its volts."),
         GuideSign(look: .dot(.charger), name: "Blue", meaning: "The charger."),
@@ -185,6 +183,15 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.3", date: "8 December 2026", groups: [
+            NewsGroup(title: "Changed", items: [
+                "The battery in the menu bar is a fifth smaller: 22 \u{00D7} 15 points, was 27 \u{00D7} 18.",
+                "Its filling now tells the level by colour: green above 40 %, yellow from 20 to 40 %, red under 20 %. Before, it was plain most of the time, green only while the Mac held your level and amber when low or hot.",
+                "The outline and the sign inside stay black by day and white by night, so the colour is only about the level.",
+                "While the battery really charges, the bolt glows slowly on and off, one breath in about 2.4 seconds. With Reduce motion on, it stays still.",
+                "A hot battery no longer colours the menu bar mark; it still shows a red ring on the Temperature tile and sends the Battery hot notice.",
+            ]),
+        ]),
         NewsEntry(version: "0.2.1", date: "8 December 2026", groups: [
             NewsGroup(title: "Changed", items: [
                 "The battery around your level is smaller: the figure is 20 points instead of 26, with a thinner outline.",

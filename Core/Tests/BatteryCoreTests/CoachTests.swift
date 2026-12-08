@@ -62,12 +62,14 @@ final class CoachTests: XCTestCase {
 
     // MARK: Mark
     func testMarkTintAndSign() {
-        XCTAssertEqual(Mark(reading: Reading(level: 20, plugged: false), hold: Hold(limit: 80)).tint, .amber)
-        XCTAssertEqual(Mark(reading: Reading(level: 50, plugged: true, charging: true, temperature: 36), hold: Hold(limit: 80)).tint, .amber)
+        // The colour tells the level: green above 40, yellow 20 to 40, red under 20; plugged in or not, hot or not.
+        XCTAssertEqual(Mark.tint(level: 100), .green); XCTAssertEqual(Mark.tint(level: 41), .green)
+        XCTAssertEqual(Mark.tint(level: 40), .yellow); XCTAssertEqual(Mark.tint(level: 20), .yellow)
+        XCTAssertEqual(Mark.tint(level: 19), .red); XCTAssertEqual(Mark.tint(level: 0), .red)
+        XCTAssertEqual(Mark(reading: Reading(level: 15, plugged: true, charging: true), hold: Hold(limit: 80)).tint, .red)
+        XCTAssertEqual(Mark(reading: Reading(level: 50, plugged: true, charging: true, temperature: 36), hold: Hold(limit: 80)).tint, .green)
         let holding = Mark(reading: Reading(level: 80, plugged: true, charging: false), hold: Hold(limit: 80))
         XCTAssertEqual(holding.tint, .green); XCTAssertEqual(holding.sign, .plug)
-        XCTAssertEqual(Mark(reading: Reading(level: 50, plugged: true, charging: true), hold: Hold(limit: 80)).tint, .plain)
-        XCTAssertEqual(Mark(reading: Reading(level: 50, plugged: true, charging: true), hold: Hold(limit: 80)).sign, .bolt)
         let off = Mark(reading: Reading(level: 50, plugged: false), hold: Hold(limit: 80))
         XCTAssertEqual(off.sign, .none); XCTAssertEqual(off.fill, 0.5)
         XCTAssertEqual(Mark(reading: Reading(level: 120), hold: Hold()).fill, 1)

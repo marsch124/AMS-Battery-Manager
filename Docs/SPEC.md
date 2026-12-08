@@ -24,7 +24,7 @@ Code layout: `Core/` (Swift package `BatteryCore`: every rule, with tests) · `A
 
 ## 2. The menu bar mark
 
-A small battery drawn by the app (27 × 18 points): an outline with rounded corners, a small nub on the right, a filling inside, and an optional sign in the middle.
+A small battery drawn by the app (22 × 15 points since 0.3; before 27 × 18 — drawn on the old grid, scaled to 0.8): an outline with rounded corners, a small nub on the right, a filling inside, and an optional sign in the middle.
 
 **Filling.** The level in per cent, drawn in steps of five points (the level is rounded to the nearest 5 before drawing; a redraw happens only when the step, sign or tint changes, because every redraw of a menu bar item costs the Mac a little). A very low level still shows a sliver (minimum width 2.2 points).
 
@@ -32,17 +32,19 @@ A small battery drawn by the app (27 × 18 points): an outline with rounded corn
 
 | Sign | When |
 |---|---|
-| Bolt | the Mac says it is charging |
+| Bolt | really filling (`Reading.filling`: charging and at least 0.5 W in). Since 0.3 the bolt breathes: its shade goes from 100 % to 25 % and back once every 2.4 s (cosine), in 8 steps, so a new picture only about 16 times per breath (`pulseTimer` 0.12 s, tolerance 0.04, stopped when the bolt goes; never with Reduce motion, checked at each redraw) |
 | Plug | plugged in but not charging |
 | none | not plugged in |
 
-**Tint.** Colour only when it matters. Rule (`Mark.init(reading:hold:)`), checked in this order:
+**Tint** (0.3, his ask; `Mark.tint(level:)`): the filling's colour tells the level, plugged in or not, hot or not.
 
-1. **Amber**: not plugged in and level 20 % or lower; or the battery is hot (35° or more), plugged in or not.
-2. **Green**: the Mac is holding your level: charge limit supported and below 100, plugged in, not charging, and the level is at or above (limit − 7). (The Mac stops a few points under the limit and only charges again after a fall of more than five; `Hold.slack` = 7.)
-3. **Plain**: everything else. Plain ink is black by day and white by night, drawn at 55 % opacity for the outline and nub; green and amber are drawn at 90 %.
+1. **Green**: level above 40 % (`Mark.greenAbove`).
+2. **Yellow**: 20 to 40 %.
+3. **Red**: under 20 % (`Mark.redUnder`).
 
-Amber wins over green. A weak charger, a cell problem or a notice does not change the tint.
+Outline (1.4 on the old grid) and nub in plain ink at 60 % (black by day, white by night); the sign (bolt, plug) in plain ink, so the colour is only about the level. Colours: green day (0.07, 0.52, 0.27) / night (0.35, 0.85, 0.52); yellow day (0.78, 0.60, 0.0) / night (1.0, 0.85, 0.20); red day (0.84, 0.12, 0.12) / night (1.0, 0.38, 0.35).
+
+Before 0.3: plain most of the time, green while the Mac held your level, amber when low (≤ 20 % unplugged) or hot (≥ 35°). Hot no longer colours the mark (the Temperature tile's red ring and the Battery hot notice remain).
 
 **Hover text** (tooltip, also the accessibility label "Battery …"): parts joined with " · ":
 - the level, "58 %";
@@ -130,7 +132,7 @@ Before the first reading the line says "Reading the battery…".
 
 ### 3.2 Changes in 0.2.1
 
-- **Level battery** smaller: figure 20 pt (was 26), outline 2 pt, corner 6, nub 3.5 × 10. Amber (note) when the level is at or under 20 % and not plugged in — the same rule as the amber menu bar mark; otherwise green.
+- **Level battery** smaller: figure 20 pt (was 26), outline 2 pt, corner 6, nub 3.5 × 10. Amber (note) when the level is at or under 20 % and not plugged in; otherwise green. (Since 0.3 the menu bar mark has its own level colours.)
 - **Honest bolt.** `Reading.filling` = the Mac says charging AND at least 0.5 W goes into the battery. The bolt next to the level and the bolt in the menu bar mark use it; plugged in but not filling shows the plug in the mark. (A weak charger lets the Mac say "charging" while the battery empties.)
 - **Health = the Mac's own figure.** Once an hour `system_profiler SPPowerDataType -json` › `sppower_battery_health_maximum_capacity` ("83 %") is read in the background (`MacHealth.parse`) and put into `Reading.macHealth`; `Health.percent` uses it first, else full ÷ when new. Health days store it as `mac` (older days have none). So the panel matches System Settings › Battery.
 - **Rings.** A tile keeps its own colour; when it needs your eye it gets a 3 pt amber ring and a warning sign before its detail line (health under 80 %, cells apart or one behind, charger too weak); a hot battery gets a red ring.
@@ -551,7 +553,7 @@ Each part of the app has one colour, in the whole app. No teal anywhere.
 
 Each colour has a full tone (behind white words and icons), a darker tone for words by day and a lighter one by night, and a pale background (14 % by day, 22 % by night).
 
-**Signs in the menu bar mark:** plain (black by day, white by night) = nothing needs you; bolt inside = charging; plug inside = at the plug and not charging; green = the Mac holds your level; amber = the battery is low (20 % or lower, unplugged) or hot (35° or more).
+**Signs in the menu bar mark:** filling green = above 40 %; yellow = 20 to 40 %; red = under 20 %; bolt inside = really charging, glows slowly on and off; plug inside = at the plug and not charging. Guide picture `guide-mark` shows holding, charging, on battery (34 %, sample changed from 46 % in 0.3) and low.
 
 **Signs of 0.2:** the truth run row in the panel shows four small bars (22 × 5 points, coral): a bar at full colour = that step is done or is the one now, a pale bar (25 %) = a step still to come. The charger cable light: amber = the Mac is filling, green = your level is reached. In "Signs in this app" they are "Truth run steps", "Amber cable light" and "Green cable light".
 

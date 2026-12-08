@@ -16,7 +16,7 @@ final class AppModel: ObservableObject {
     @Published var coach = Coach(tone: .fine, text: "Reading the battery…")
     @Published var left: TimeLeft.Answer = .none
     @Published var chargerVerdict: ChargerCheck.Verdict = .none
-    @Published var mark = Mark(fill: 0.5, sign: .none, tint: .plain)
+    @Published var mark = Mark(fill: 0.5, sign: .none, tint: .green)
     @Published var hungriest: String?
     /// The three hungriest apps right now with the Mac's energy figure, most first.
     @Published var hungryList: [HungryApp] = []
@@ -692,7 +692,7 @@ final class AppModel: ObservableObject {
             reading.level = 58; reading.charging = true; reading.battery = 52; reading.chargerGives = 86; reading.macUses = 34
             reading.insideNow = 4590
         case .onBattery:
-            reading.level = 46; reading.plugged = false; reading.battery = -17; reading.chargerGives = 0; reading.macUses = 17
+            reading.level = 34; reading.plugged = false; reading.battery = -17; reading.chargerGives = 0; reading.macUses = 17
             reading.charger = nil; reading.insideNow = 3640
         case .low:
             reading.level = 14; reading.plugged = false; reading.battery = -21; reading.chargerGives = 0; reading.macUses = 21

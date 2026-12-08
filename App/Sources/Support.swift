@@ -91,6 +91,15 @@ enum Ink {
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(red: 0.35, green: 0.85, blue: 0.52, alpha: 1) : NSColor(red: 0.07, green: 0.52, blue: 0.27, alpha: 1)
     }
+    /// The mark's level colours (0.3): yellow from 20 to 40 %, red under 20 %.
+    static let barYellow = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(red: 1.0, green: 0.85, blue: 0.20, alpha: 1) : NSColor(red: 0.78, green: 0.60, blue: 0.0, alpha: 1)
+    }
+    static let barRed = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(red: 1.0, green: 0.38, blue: 0.35, alpha: 1) : NSColor(red: 0.84, green: 0.12, blue: 0.12, alpha: 1)
+    }
     static let barAmber = NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(red: 1.0, green: 0.74, blue: 0.20, alpha: 1) : NSColor(red: 0.80, green: 0.47, blue: 0.0, alpha: 1)

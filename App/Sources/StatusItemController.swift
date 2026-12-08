@@ -14,6 +14,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private let model: AppModel
     private var bag = Set<AnyCancellable>()
     private var lastDrawn: Mark?
+    /// While the battery really fills, the bolt in the mark breathes slowly (one breath in 2.4 s).
+    private var pulseTimer: Timer?
+    private var pulseStart = Date()
+    private var lastPulseStep = -1
     /// The app that had the keyboard when the panel opened; it gets it back when the panel closes.
     private var previousApp: NSRunningApplication?
     private var outsideClicks: Any?
@@ -202,27 +206,65 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let stepped = Mark(fill: (mark.fill * 20).rounded() / 20, sign: mark.sign, tint: mark.tint)
         guard force || lastDrawn != stepped else { return }
         lastDrawn = stepped
-        button.image = Self.image(stepped)
+        // While the bolt breathes, a new filling step keeps the bolt's current shade (no bright flash).
+        let breathing = pulseTimer != nil && stepped.sign == .bolt
+        lastPulseStep = breathing ? Self.pulseStep(at: Date().timeIntervalSince(pulseStart)) : -1
+        button.image = Self.image(stepped, boltShade: breathing ? Self.pulseShade(lastPulseStep) : 1)
+        pulse(on: stepped.sign == .bolt && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
 
-    /// The battery mark. Its colours settle when the Mac draws it, so one picture is right by day and by night.
-    static func image(_ mark: Mark) -> NSImage {
-        let image = NSImage(size: NSSize(width: 27, height: 18), flipped: false) { _ in
+    /// Starts or stops the slow breathing of the bolt. Only while charging; never with Reduce motion.
+    private func pulse(on: Bool) {
+        if !on { pulseTimer?.invalidate(); pulseTimer = nil; return }
+        guard pulseTimer == nil else { return }
+        pulseStart = Date()
+        let timer = Timer(timeInterval: 0.12, repeats: true) { [weak self] _ in self?.pulseTick() }
+        timer.tolerance = 0.04
+        RunLoop.main.add(timer, forMode: .common)
+        pulseTimer = timer
+    }
+
+    private func pulseTick() {
+        guard let button = item?.button, let mark = lastDrawn, mark.sign == .bolt else { return }
+        let step = Self.pulseStep(at: Date().timeIntervalSince(pulseStart))
+        // Only a new picture when the brightness really changes: about 16 pictures per breath.
+        guard step != lastPulseStep else { return }
+        lastPulseStep = step
+        button.image = Self.image(mark, boltShade: Self.pulseShade(step))
+    }
+
+    static let pulseSteps = 8
+    static let pulseSeconds = 2.4
+    /// 0 (full bolt) up to pulseSteps (faintest) and back, one breath per pulseSeconds.
+    static func pulseStep(at seconds: TimeInterval) -> Int {
+        let phase = (1 - cos(2 * .pi * seconds / pulseSeconds)) / 2
+        return Int((phase * Double(pulseSteps)).rounded())
+    }
+    static func pulseShade(_ step: Int) -> CGFloat { 1 - 0.75 * CGFloat(step) / CGFloat(pulseSteps) }
+
+    /// The battery mark, 20 % smaller than before 0.3 (22 × 15 points, was 27 × 18). The filling has the level's colour;
+    /// outline and sign stay black by day and white by night. Its colours settle when the Mac draws it.
+    static func image(_ mark: Mark, boltShade: CGFloat = 1) -> NSImage {
+        let image = NSImage(size: NSSize(width: 22, height: 15), flipped: false) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            let ink: NSColor = mark.tint == .green ? Ink.barGreen : mark.tint == .amber ? Ink.barAmber : Ink.bar
+            // Drawn on the old 27 × 18 grid, scaled to 0.8.
+            context.translateBy(x: 0, y: 0.1)
+            context.scaleBy(x: 0.8, y: 0.8)
+            let colour: NSColor = mark.tint == .green ? Ink.barGreen : mark.tint == .yellow ? Ink.barYellow : Ink.barRed
+            let ink = Ink.bar
             // The body and the small nub on its right.
             let body = CGRect(x: 1.5, y: 3.5, width: 21, height: 11)
-            context.setStrokeColor(ink.withAlphaComponent(mark.tint == .plain ? 0.55 : 0.9).cgColor)
-            context.setLineWidth(1.2)
+            context.setStrokeColor(ink.withAlphaComponent(0.6).cgColor)
+            context.setLineWidth(1.4)
             context.addPath(CGPath(roundedRect: body, cornerWidth: 3.4, cornerHeight: 3.4, transform: nil))
             context.strokePath()
-            context.setFillColor(ink.withAlphaComponent(mark.tint == .plain ? 0.55 : 0.9).cgColor)
+            context.setFillColor(ink.withAlphaComponent(0.6).cgColor)
             context.addPath(CGPath(roundedRect: CGRect(x: 23.7, y: 7, width: 1.8, height: 4), cornerWidth: 0.9, cornerHeight: 0.9, transform: nil))
             context.fillPath()
-            // The filling.
+            // The filling, in the level's colour.
             let room = body.insetBy(dx: 2, dy: 2)
             let width = max(2.2, room.width * CGFloat(mark.fill))
-            context.setFillColor(ink.cgColor)
+            context.setFillColor(colour.cgColor)
             context.addPath(CGPath(roundedRect: CGRect(x: room.minX, y: room.minY, width: width, height: room.height),
                                    cornerWidth: 1.6, cornerHeight: 1.6, transform: nil))
             context.fillPath()
@@ -248,7 +290,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
                 context.addPath(sign)
                 context.drawPath(using: .fillStroke)
                 context.setBlendMode(.normal)
-                context.setFillColor(ink.cgColor)
+                context.setFillColor(ink.withAlphaComponent(mark.sign == .bolt ? boltShade : 1).cgColor)
                 context.addPath(sign)
                 context.fillPath()
             }

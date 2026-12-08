@@ -105,7 +105,7 @@ for tag in ("day", "night"):
     save(cut(hot, [b[1], b[5]]), "heat")
 
     # The marks of the menu bar side by side, twice the size.
-    marks = [shot(f"menubar-{kind}") for kind in ("onBattery", "charging", "holding", "low", "hot")]
+    marks = [shot(f"menubar-{kind}") for kind in ("holding", "charging", "onBattery", "low")]
     back = marks[0].getpixel((2, 2))
     gap = 16
     strip = Image.new("RGB", (sum(m.width for m in marks) + gap * (len(marks) + 1), marks[0].height + 2 * gap), back)
