@@ -82,12 +82,21 @@ final class SplashController {
     static var wanted: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
 
     private var panel: NSPanel?
+    private static let lastShownKey = "splashLastShown"
 
-    func show(model: AppModel) {
-        guard panel == nil, let reading = model.reading else { return }
+    /// Not again within 10 minutes: an automatic restart by the keeper should not pop it up each time.
+    func show(model: AppModel, retry: Bool = true) {
+        let last = UserDefaults.standard.double(forKey: Self.lastShownKey)
+        guard panel == nil, Date().timeIntervalSince1970 - last > 600 else { return }
+        guard let reading = model.reading else {
+            // The first reading can take a moment: one more try.
+            if retry { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.show(model: model, retry: false) } }
+            return
+        }
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.lastShownKey)
         let view = SplashView(mark: Mark(reading: reading, hold: model.hold), level: reading.level, coach: model.coach.text)
             .onTapGesture { [weak self] in self?.close() }
-        let host = NSHostingView(rootView: view)
+        let host = FirstClickHostingView(rootView: view)
         host.frame.size = host.fittingSize
         let panel = NSPanel(contentRect: NSRect(origin: .zero, size: host.fittingSize),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -114,7 +123,13 @@ final class SplashController {
     func close() {
         guard let panel else { return }
         self.panel = nil
+        panel.ignoresMouseEvents = true
         NSAnimationContext.runAnimationGroup({ $0.duration = 0.4; panel.animator().alphaValue = 0 },
                                             completionHandler: { panel.orderOut(nil) })
     }
+}
+
+/// The panel never comes to the front, so its very first click must already count.
+private final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
