@@ -74,6 +74,12 @@ final class CoachTests: XCTestCase {
         XCTAssertEqual(off.sign, .none); XCTAssertEqual(off.fill, 0.5)
         XCTAssertEqual(Mark(reading: Reading(level: 120), hold: Hold()).fill, 1)
     }
+    func testMarkNumberUnder20() {
+        // The figure shows next to the mark only under 20 %.
+        XCTAssertEqual(Mark.number(level: 19), 19); XCTAssertEqual(Mark.number(level: 3), 3)
+        XCTAssertNil(Mark.number(level: 20)); XCTAssertNil(Mark.number(level: 80))
+        XCTAssertEqual(Mark(reading: Reading(level: 14, plugged: false), hold: Hold()).number, 14)
+    }
     func testMarkHover() {
         let hold = Hold(limit: 80)
         let r1 = Reading(level: 80, plugged: true, charging: false)

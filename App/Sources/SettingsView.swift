@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var tab: Tab = .settings
     @State private var started = false
     @State private var openAtLogin = UserDefaults.standard.bool(forKey: LoginItem.wantedKey)
+    @State private var splashOn = SplashController.wanted
     /// The weekday being edited (1 = Sunday … 7 = Saturday) and its draft time in minutes.
     @State private var editingDay: Int?
     @State private var draft = 7 * 60
@@ -167,6 +168,10 @@ struct SettingsView: View {
                       "The app comes back with the Mac, and again if it ever stops by itself.",
                       isOn: Binding(get: { openAtLogin }, set: { wanted in openAtLogin = wanted; LoginItem.set(wanted) }),
                       id: "openAtLoginToggle")
+            switchRow(.pages, "battery.100percent", "Start screen",
+                      "When the app starts, a very large battery shows your level for a few seconds.",
+                      isOn: Binding(get: { splashOn }, set: { splashOn = $0; UserDefaults.standard.set($0, forKey: SplashController.key) }),
+                      id: "splashToggle")
         }
     }
 

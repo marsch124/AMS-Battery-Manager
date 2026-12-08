@@ -1,0 +1,120 @@
+import AppKit
+import BatteryCore
+import SwiftUI
+
+/// The start screen (0.4, his ask): a very large battery with your level, shown for a few seconds when the app starts.
+struct SplashView: View {
+    let mark: Mark
+    let level: Int
+    let coach: String
+    var still = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var breathe = false
+
+    private var colour: Color {
+        Color(nsColor: mark.tint == .green ? Ink.barGreen : mark.tint == .yellow ? Ink.barYellow : Ink.barRed)
+    }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 6) {
+                Text("AMS Battery Manager").font(.headline)
+                Text(AppInfo.version).font(.subheadline).foregroundStyle(.secondary)
+            }
+            bigBattery
+                .accessibilityIdentifier("splashBattery")
+            Text("\(level) %")
+                .font(.system(size: 64, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(colour)
+                .accessibilityIdentifier("splashLevel")
+            Text(coach).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text("Closes by itself. Click to close now.").font(.caption).foregroundStyle(.tertiary)
+        }
+        .padding(.horizontal, 28)
+        .padding(.vertical, 20)
+        .frame(width: 460)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.primary.opacity(0.12), lineWidth: 1))
+        .onAppear { if !reduceMotion && !still && mark.sign == .bolt { breathe = true } }
+    }
+
+    /// The same battery as in the menu bar, very large: outline, nub, filling in the level's colour, sign in the middle.
+    private var bigBattery: some View {
+        let width: CGFloat = 340, height: CGFloat = 150, line: CGFloat = 7, gap: CGFloat = 9
+        return HStack(spacing: 5) {
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .strokeBorder(.primary.opacity(0.6), lineWidth: line)
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(colour)
+                    .frame(width: max(18, (width - 2 * (line + gap)) * CGFloat(mark.fill)))
+                    .padding(line + gap)
+                sign.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .frame(width: width, height: height)
+            RoundedRectangle(cornerRadius: 5).fill(.primary.opacity(0.6)).frame(width: 12, height: 52)
+        }
+    }
+
+    @ViewBuilder private var sign: some View {
+        switch mark.sign {
+        case .none: EmptyView()
+        case .bolt:
+            Image(systemName: "bolt.fill").font(.system(size: 76, weight: .bold))
+                .foregroundStyle(.primary)
+                .shadow(color: Color(nsColor: .windowBackgroundColor), radius: 0, x: 2, y: 0)
+                .shadow(color: Color(nsColor: .windowBackgroundColor), radius: 0, x: -2, y: 0)
+                .opacity(breathe ? 0.25 : 1)
+                .animation(breathe ? .easeInOut(duration: 1.2).repeatForever(autoreverses: true) : nil, value: breathe)
+        case .plug:
+            Image(systemName: "powerplug.fill").font(.system(size: 64, weight: .bold))
+                .foregroundStyle(.primary)
+                .shadow(color: Color(nsColor: .windowBackgroundColor), radius: 0, x: 2, y: 0)
+                .shadow(color: Color(nsColor: .windowBackgroundColor), radius: 0, x: -2, y: 0)
+        }
+    }
+}
+
+/// Shows the start screen in the middle of the screen, without taking the keyboard; it fades away after 3.5 s or on a click.
+final class SplashController {
+    static let key = "splashAtStart"
+    static var wanted: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+
+    private var panel: NSPanel?
+
+    func show(model: AppModel) {
+        guard panel == nil, let reading = model.reading else { return }
+        let view = SplashView(mark: Mark(reading: reading, hold: model.hold), level: reading.level, coach: model.coach.text)
+            .onTapGesture { [weak self] in self?.close() }
+        let host = NSHostingView(rootView: view)
+        host.frame.size = host.fittingSize
+        let panel = NSPanel(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.contentView = host
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .floating
+        panel.isReleasedWhenClosed = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.setAccessibilityIdentifier("splashWindow")
+        if let screen = NSScreen.main {
+            let f = screen.visibleFrame
+            panel.setFrameOrigin(NSPoint(x: f.midX - host.fittingSize.width / 2, y: f.midY - host.fittingSize.height / 2 + f.height * 0.08))
+        }
+        panel.alphaValue = 0
+        panel.orderFrontRegardless()
+        self.panel = panel
+        NSAnimationContext.runAnimationGroup { $0.duration = 0.25; panel.animator().alphaValue = 1 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self] in self?.close() }
+        Diary.note("Start screen shown (\(reading.level) %)")
+    }
+
+    func close() {
+        guard let panel else { return }
+        self.panel = nil
+        NSAnimationContext.runAnimationGroup({ $0.duration = 0.4; panel.animator().alphaValue = 0 },
+                                            completionHandler: { panel.orderOut(nil) })
+    }
+}

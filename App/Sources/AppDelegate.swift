@@ -21,6 +21,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         app.run()
     }
 
+    private let splash = SplashController()
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let arguments = CommandLine.arguments
         // For checks: pictures of every screen with invented values, by day and by night.
@@ -158,6 +160,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                            name: Notification.Name("com.schabbauer.AMSBatteryManager.showRightMenu"), object: nil)
         UNUserNotificationCenter.current().delegate = self
         if !model.noticesOn.isEmpty { model.askForNotes() }
+        // The start screen with a very large battery, once the first reading is in (0.4).
+        if SplashController.wanted {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                guard let self, let model = self.model else { return }
+                self.splash.show(model: model)
+            }
+        }
         // Escape closes the window in front (Settings or Graphs), like its Done button.
         escapeWatch = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard event.keyCode == 53, let self else { return event }
@@ -237,6 +246,14 @@ enum Snapshots {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for (scheme, tag) in [(ColorScheme.light, "day"), (ColorScheme.dark, "night")] {
             let back = scheme == .dark ? Color(white: 0.16) : Color(white: 0.96)
+            for (kind, level) in [(AppModel.SampleKind.charging, 58), (.low, 14)] {
+                let model = AppModel.sample(kind)
+                if let reading = model.reading {
+                    save(SplashView(mark: Mark(reading: reading, hold: model.hold), level: level, coach: model.coach.text, still: true)
+                            .padding(20).background(back).environment(\.colorScheme, scheme),
+                         folder.appendingPathComponent("splash-\(kind.rawValue)-\(tag).png"))
+                }
+            }
             for kind in AppModel.SampleKind.allCases {
                 save(PanelView(model: .sample(kind), openSettings: {}, openGraph: {}).background(back).environment(\.colorScheme, scheme),
                      folder.appendingPathComponent("panel-\(kind.rawValue)-\(tag).png"))

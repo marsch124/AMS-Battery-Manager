@@ -203,7 +203,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         rewordHover()
         let mark = model.mark
         // The filling moves in steps of five points: a redraw for every single percent would be waste.
-        let stepped = Mark(fill: (mark.fill * 20).rounded() / 20, sign: mark.sign, tint: mark.tint)
+        let stepped = Mark(fill: (mark.fill * 20).rounded() / 20, sign: mark.sign, tint: mark.tint, number: mark.number)
         guard force || lastDrawn != stepped else { return }
         lastDrawn = stepped
         // While the bolt breathes, a new filling step keeps the bolt's current shade (no bright flash).
@@ -245,10 +245,20 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     /// The battery mark, 20 % smaller than before 0.3 (22 × 15 points, was 27 × 18). The filling has the level's colour;
     /// outline and sign stay black by day and white by night. Its colours settle when the Mac draws it.
     static func image(_ mark: Mark, boltShade: CGFloat = 1) -> NSImage {
-        let image = NSImage(size: NSSize(width: 22, height: 15), flipped: false) { _ in
+        // Under 20 % the level stands as a figure in red left of the battery (0.4), like the Mac's own percentage.
+        let figure: NSAttributedString? = mark.number.map {
+            NSAttributedString(string: "\($0)%", attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold),
+                                                              .foregroundColor: Ink.barRed])
+        }
+        let lead: CGFloat = figure.map { ceil($0.size().width) + 3 } ?? 0
+        let image = NSImage(size: NSSize(width: 22 + lead, height: 15), flipped: false) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            if let figure {
+                let size = figure.size()
+                figure.draw(at: NSPoint(x: 0, y: (15 - size.height) / 2))
+            }
             // Drawn on the old 27 × 18 grid, scaled to 0.8.
-            context.translateBy(x: 0, y: 0.1)
+            context.translateBy(x: lead, y: 0.1)
             context.scaleBy(x: 0.8, y: 0.8)
             let colour: NSColor = mark.tint == .green ? Ink.barGreen : mark.tint == .yellow ? Ink.barYellow : Ink.barRed
             let ink = Ink.bar

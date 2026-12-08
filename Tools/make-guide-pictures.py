@@ -116,6 +116,7 @@ for tag in ("day", "night"):
     save(strip.resize((strip.width * 2, strip.height * 2), Image.LANCZOS), "mark")
 
     save(shot("graph-point"), "graphs")
+    save(shot("splash-charging"), "splash")
 
     # Settings: tabs, General, Your level, Full by, Truth run, Notices, Low Power Mode, Small graph, Health history, foot.
     settings = shot("settings-settings")

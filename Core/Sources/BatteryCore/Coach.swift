@@ -84,13 +84,23 @@ public struct Mark: Equatable {
     public var fill: Double
     public var sign: Sign
     public var tint: Tint
+    /// The level as a figure next to the mark (0.4, his ask): only under 20 %, else nil.
+    public var number: Int?
 
-    public init(fill: Double, sign: Sign, tint: Tint) { self.fill = fill; self.sign = sign; self.tint = tint }
+    public init(fill: Double, sign: Sign, tint: Tint, number: Int? = nil) {
+        self.fill = fill; self.sign = sign; self.tint = tint; self.number = number
+    }
 
     public init(reading: Reading, hold: Hold) {
         fill = Double(max(0, min(100, reading.level))) / 100
         sign = reading.filling ? .bolt : reading.plugged ? .plug : .none
         tint = Self.tint(level: reading.level)
+        number = Self.number(level: reading.level)
+    }
+
+    /// The figure next to the mark: shown under 20 % (the red range), hidden from 20 % up.
+    public static func number(level: Int) -> Int? {
+        level < redUnder ? max(0, level) : nil
     }
 
     /// The colour for a level.

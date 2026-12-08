@@ -58,6 +58,12 @@ enum Guide {
             "Its filling is green above 40 %, yellow from 20 to 40 %, red under 20 %.",
             "A bolt inside means it is charging; it glows slowly on and off.",
             "A plug inside means it is at the plug and not charging.",
+            "Under 20 % your level stands in red next to it, for example 14%.",
+        ])),
+        GuidePart(title: "The start screen", symbol: "battery.100percent", part: .pages, picture: "guide-splash", lines: lines([
+            "When the app starts, a very large battery shows your level for 3.5 seconds.",
+            "Same colours and signs as the menu bar mark; click it to close it sooner.",
+            "Switch it off in Settings › General › Start screen.",
         ])),
         GuidePart(title: "The panel", symbol: "rectangle.grid.1x2.fill", part: .pages, picture: "guide-panel", lines: lines([
             "The top line says in a few words how the battery is doing.",
@@ -156,7 +162,7 @@ enum Guide {
     static let signs: [GuideSign] = [
         GuideSign(look: .mark(Mark(fill: 0.7, sign: .none, tint: .green)), name: "Green mark", meaning: "More than 40 % left."),
         GuideSign(look: .mark(Mark(fill: 0.3, sign: .none, tint: .yellow)), name: "Yellow mark", meaning: "20 to 40 % left."),
-        GuideSign(look: .mark(Mark(fill: 0.12, sign: .none, tint: .red)), name: "Red mark", meaning: "Under 20 % left: plug in soon."),
+        GuideSign(look: .mark(Mark(fill: 0.12, sign: .none, tint: .red, number: 12)), name: "Red mark with a figure", meaning: "Under 20 % left: plug in soon. The figure is your level."),
         GuideSign(look: .mark(Mark(fill: 0.6, sign: .bolt, tint: .green)), name: "Bolt in the mark", meaning: "Watts really go into the battery; the bolt glows slowly on and off."),
         GuideSign(look: .mark(Mark(fill: 0.8, sign: .plug, tint: .green)), name: "Plug in the mark", meaning: "At the plug, but nothing goes into the battery (holding, or the charger is too weak)."),
         GuideSign(look: .dot(.level), name: "Truth run steps", meaning: "Four small bars: a filled bar is a step done or now, a pale bar is a step still to come."),
@@ -183,6 +189,13 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.4", date: "8 December 2026", groups: [
+            NewsGroup(title: "New", items: [
+                "Under 20 % your level stands as a red figure next to the battery in the menu bar, for example 14%. From 20 % up it is gone again, so the bar stays calm.",
+                "A start screen: when the app starts (also at login), a very large battery shows your level in the middle of the screen for 3.5 seconds, with the figure, its colour, the bolt or plug, and the coach line. It does not take the keyboard; click it to close it sooner.",
+                "A new switch in Settings › General: Start screen, on at first.",
+            ]),
+        ]),
         NewsEntry(version: "0.3", date: "8 December 2026", groups: [
             NewsGroup(title: "Changed", items: [
                 "The battery in the menu bar is a fifth smaller: 22 \u{00D7} 15 points, was 27 \u{00D7} 18.",
