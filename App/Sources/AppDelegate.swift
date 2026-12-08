@@ -36,6 +36,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             return
         }
         // For checks: prints the battery as the Mac reports it, then quits. Changes nothing.
+        // For checks: the panel as it stands now, from the real battery, day and night ("--panel-now <folder>").
+        if let index = arguments.firstIndex(of: "--panel-now"), index + 1 < arguments.count {
+            let model = AppModel(readOnly: true)
+            let folder = URL(fileURLWithPath: arguments[index + 1])
+            // A few seconds for the Mac's own health figure and the hungriest apps to arrive.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+                model.tick()
+                for (scheme, tag) in [(ColorScheme.light, "day"), (ColorScheme.dark, "night")] {
+                    let back = scheme == .dark ? Color(white: 0.16) : Color(white: 0.96)
+                    Snapshots.save(PanelView(model: model).background(back).environment(\.colorScheme, scheme),
+                                   folder.appendingPathComponent("panel-now-\(tag).png"))
+                }
+                NSApp.terminate(nil)
+            }
+            return
+        }
         if arguments.contains("--read") {
             print(AppModel(readOnly: true).readout())
             NSApp.terminate(nil)

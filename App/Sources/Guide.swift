@@ -157,15 +157,18 @@ enum Guide {
     static let signs: [GuideSign] = [
         GuideSign(look: .mark(Mark(fill: 0.6, sign: .none, tint: .plain)), name: "Plain mark",
                   meaning: "The fill is your level. Plain means nothing needs you."),
-        GuideSign(look: .mark(Mark(fill: 0.6, sign: .bolt, tint: .plain)), name: "Bolt in the mark", meaning: "The battery is charging."),
-        GuideSign(look: .mark(Mark(fill: 0.8, sign: .plug, tint: .plain)), name: "Plug in the mark", meaning: "At the plug, but not charging."),
+        GuideSign(look: .mark(Mark(fill: 0.6, sign: .bolt, tint: .plain)), name: "Bolt in the mark", meaning: "Watts really go into the battery."),
+        GuideSign(look: .mark(Mark(fill: 0.8, sign: .plug, tint: .plain)), name: "Plug in the mark", meaning: "At the plug, but nothing goes into the battery (holding, or the charger is too weak)."),
         GuideSign(look: .mark(Mark(fill: 0.8, sign: .plug, tint: .green)), name: "Green mark", meaning: "The Mac holds your level."),
         GuideSign(look: .mark(Mark(fill: 0.15, sign: .none, tint: .amber)), name: "Amber mark", meaning: "The battery is low or hot."),
         GuideSign(look: .dot(.level), name: "Truth run steps", meaning: "Four small bars: a filled bar is a step done or now, a pale bar is a step still to come."),
         GuideSign(look: .dot(.note), name: "Amber cable light", meaning: "The light on the cable: the Mac is still filling."),
         GuideSign(look: .dot(.battery), name: "Green cable light", meaning: "The light on the cable: your level is reached."),
         GuideSign(look: .symbol("info.circle", .pages), name: "Small i", meaning: "Click for what it means and what to do; filled while its box is open."),
-        GuideSign(look: .symbol("bolt.fill", .battery), name: "Bolt next to your level", meaning: "The battery is charging."),
+        GuideSign(look: .symbol("bolt.fill", .battery), name: "Bolt next to your level", meaning: "Watts really go into the battery."),
+        GuideSign(look: .symbol("exclamationmark.triangle.fill", .note), name: "Amber ring around a tile", meaning: "This needs your eye: health under 80 %, cells apart, or the charger too weak. Click the tile for what to do."),
+        GuideSign(look: .symbol("exclamationmark.triangle.fill", .harm), name: "Red ring around a tile", meaning: "This harms the battery: it is hot."),
+        GuideSign(look: .dot(.note), name: "Amber level", meaning: "Your level turns amber at 20 % or lower off the charger, like the mark."),
         GuideSign(look: .symbol("ellipsis", .charger), name: "Moving sparks in the river", meaning: "Power flowing; the faster, the more watts."),
         GuideSign(look: .symbol("square.split.2x1.fill", .cells), name: "Bars in the cells tile", meaning: "One bar per cell, as high as its volts."),
         GuideSign(look: .dot(.charger), name: "Blue", meaning: "The charger."),
@@ -182,6 +185,17 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.2.1", date: "8 December 2026", groups: [
+            NewsGroup(title: "Changed", items: [
+                "The battery around your level is smaller: the figure is 20 points instead of 26, with a thinner outline.",
+                "Health now shows the Mac's own figure, the same as System Settings › Battery (for example 83 % instead of 79 %), so you never see two different numbers for the same thing. It is asked once an hour.",
+                "A tile that needs your eye keeps its own colour and gets an amber ring and a warning sign: health under 80 %, cells apart, or the charger too weak. A hot battery gets a red ring.",
+                "Your level turns amber at 20 % or lower off the charger, the same rule as the mark in the menu bar.",
+            ]),
+            NewsGroup(title: "Fixed", items: [
+                "The bolt no longer lies: on a charger that is too weak the Mac says \u{201C}charging\u{201D} while the battery empties. Now the bolt only shows when watts really go into the battery, next to your level and in the menu bar mark; otherwise the mark shows the plug.",
+            ]),
+        ]),
         NewsEntry(version: "0.2", date: "8 December 2026", groups: [
             NewsGroup(title: "New", items: [
                 "Truth run: one full round, now and then, so the battery's own count of what it holds stays honest.",

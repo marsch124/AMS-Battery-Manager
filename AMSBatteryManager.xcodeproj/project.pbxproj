@@ -28,6 +28,7 @@
 		57CEA93504CCEB84B6FB08AF /* PanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E221DEF2F10D8FF6CD85D5BC /* PanelView.swift */; };
 		5E1C43B770319A066E6CD4FA /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 7F3BE40A3DAC33985F637129 /* AppIcon.icon */; };
 		6296998960EB210935FBAED1 /* Keeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4F85E60F1457C85977F1BF1 /* Keeper.swift */; };
+		647914905E709637BB1FF172 /* guide-explain-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 1F79B8C5ACB582EC09CD868C /* guide-explain-day.png */; };
 		703E7C0A3FFEE34253C07847 /* guide-notices-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 0618003870DD42E375C9091A /* guide-notices-day.png */; };
 		788CC5476456B3DB1FD5B9EC /* guide-graphs-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 4011D63E917C4817D5288769 /* guide-graphs-night.png */; };
 		7A0F8F44A7A99F27437D481C /* guide-settings-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 66FC2D71AEA3B4665FDE0FED /* guide-settings-night.png */; };
@@ -43,10 +44,13 @@
 		9F501492CD72B998207AF058 /* Guide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CB7423956108BE214181B6A /* Guide.swift */; };
 		A186A28555841A5FE4F10A14 /* HelperClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCD7E63B279A2D0BAB34DE1E /* HelperClient.swift */; };
 		AE0170083F69D861FC35DF29 /* HelperProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = E804B22ED549A74AA827C899 /* HelperProtocol.swift */; };
+		B2B7BD000CB029568DF8B7C2 /* guide-explain-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 9D1C68F8E33CB2F1BD84A483 /* guide-explain-night.png */; };
 		B2E8797D9DF494E0B8578C2B /* guide-health-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 59FFFC007BDDDCB6A2E2CD18 /* guide-health-night.png */; };
 		B44953038797E288A374D4B8 /* guide-panel-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 121306A21CDC4C97A240035B /* guide-panel-day.png */; };
 		D393AB0FBAE3E28AFFCA9396 /* guide-mark-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 8E91A2567ECDDC4AC55DA728 /* guide-mark-night.png */; };
+		D5432037844A6A19628D9170 /* guide-truthRun-night.png in Resources */ = {isa = PBXBuildFile; fileRef = F7206BDE8AFC9E5544426ED4 /* guide-truthRun-night.png */; };
 		D953C8D0ED1E3272E2174140 /* guide-notices-night.png in Resources */ = {isa = PBXBuildFile; fileRef = 755CC8F22A6505647D22EEED /* guide-notices-night.png */; };
+		DEEC254C2BA73F7664010E52 /* guide-truthRun-day.png in Resources */ = {isa = PBXBuildFile; fileRef = 2709BDD63723AC67D3131028 /* guide-truthRun-day.png */; };
 		E6A15860E136AB8DC7E8E8D5 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC70567629CDD032ECF7744A /* main.swift */; };
 		E7F6F5463DD814FC916D7785 /* ChargerLight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C276BABF6BE7843AFEB19FD /* ChargerLight.swift */; };
 		ECD30CB376B9152218F61837 /* guide-lowpower-night.png in Resources */ = {isa = PBXBuildFile; fileRef = E9746928B9093DAC55EBACB2 /* guide-lowpower-night.png */; };
@@ -83,8 +87,10 @@
 		0C276BABF6BE7843AFEB19FD /* ChargerLight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargerLight.swift; sourceTree = "<group>"; };
 		10D5B11F63D7D883A1A0B071 /* guide-heat-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-heat-day.png"; sourceTree = "<group>"; };
 		121306A21CDC4C97A240035B /* guide-panel-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-panel-day.png"; sourceTree = "<group>"; };
+		1F79B8C5ACB582EC09CD868C /* guide-explain-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-explain-day.png"; sourceTree = "<group>"; };
 		24D36B0E6D53315F8AB5BA6F /* guide-level-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-level-night.png"; sourceTree = "<group>"; };
 		26C3F8BC3D5A9DCB8AD3BCEB /* Diary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Diary.swift; sourceTree = "<group>"; };
+		2709BDD63723AC67D3131028 /* guide-truthRun-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-truthRun-day.png"; sourceTree = "<group>"; };
 		4011D63E917C4817D5288769 /* guide-graphs-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-graphs-night.png"; sourceTree = "<group>"; };
 		431631EB179D88974C6F793E /* BatteryReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryReader.swift; sourceTree = "<group>"; };
 		464925827DA600840407CAAC /* guide-charger-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-charger-day.png"; sourceTree = "<group>"; };
@@ -102,6 +108,7 @@
 		8BD34B30301C14E8F8046BA1 /* AMSBatteryManager.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AMSBatteryManager.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8E91A2567ECDDC4AC55DA728 /* guide-mark-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-mark-night.png"; sourceTree = "<group>"; };
 		964C59637787C4EE36C2DD10 /* BatteryHelper */ = {isa = PBXFileReference; includeInIndex = 0; path = BatteryHelper; sourceTree = BUILT_PRODUCTS_DIR; };
+		9D1C68F8E33CB2F1BD84A483 /* guide-explain-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-explain-night.png"; sourceTree = "<group>"; };
 		A43C42B11EB53374274D8DF3 /* guide-charger-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-charger-night.png"; sourceTree = "<group>"; };
 		A6ABAB740E16315D943DF3FD /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		C67AD13F81A4BCA78FA6CE37 /* guide-mark-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-mark-day.png"; sourceTree = "<group>"; };
@@ -120,6 +127,7 @@
 		F288DD4DB47889A8B22B7916 /* StatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemController.swift; sourceTree = "<group>"; };
 		F3BC6188B5B4BF883E31560E /* guide-level-day.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-level-day.png"; sourceTree = "<group>"; };
 		F4F85E60F1457C85977F1BF1 /* Keeper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keeper.swift; sourceTree = "<group>"; };
+		F7206BDE8AFC9E5544426ED4 /* guide-truthRun-night.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "guide-truthRun-night.png"; sourceTree = "<group>"; };
 		F7D0CFEDDDBB31BC0E987854 /* GraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphView.swift; sourceTree = "<group>"; };
 		FADCB9F9162F00BBD4F19C58 /* SMC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SMC.swift; sourceTree = "<group>"; };
 		FC70567629CDD032ECF7744A /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -197,6 +205,8 @@
 			children = (
 				464925827DA600840407CAAC /* guide-charger-day.png */,
 				A43C42B11EB53374274D8DF3 /* guide-charger-night.png */,
+				1F79B8C5ACB582EC09CD868C /* guide-explain-day.png */,
+				9D1C68F8E33CB2F1BD84A483 /* guide-explain-night.png */,
 				E341ACCB32DE44323F89E579 /* guide-graphs-day.png */,
 				4011D63E917C4817D5288769 /* guide-graphs-night.png */,
 				4A9BFD7464E08C5B5E5B9AA6 /* guide-health-day.png */,
@@ -217,6 +227,8 @@
 				7F3D395C72A1678A87EF263F /* guide-panel-night.png */,
 				794388D67923768DDC328812 /* guide-settings-day.png */,
 				66FC2D71AEA3B4665FDE0FED /* guide-settings-night.png */,
+				2709BDD63723AC67D3131028 /* guide-truthRun-day.png */,
+				F7206BDE8AFC9E5544426ED4 /* guide-truthRun-night.png */,
 			);
 			path = Guide;
 			sourceTree = "<group>";
@@ -343,6 +355,8 @@
 				5E1C43B770319A066E6CD4FA /* AppIcon.icon in Resources */,
 				2AFC26B9AB4C8DA132BB8ADC /* guide-charger-day.png in Resources */,
 				87D8F3CBA95E3DE6EDCE8441 /* guide-charger-night.png in Resources */,
+				647914905E709637BB1FF172 /* guide-explain-day.png in Resources */,
+				B2B7BD000CB029568DF8B7C2 /* guide-explain-night.png in Resources */,
 				346050C4AAB676EC79556747 /* guide-graphs-day.png in Resources */,
 				788CC5476456B3DB1FD5B9EC /* guide-graphs-night.png in Resources */,
 				86A3ECA01C9AE9D7D269612E /* guide-health-day.png in Resources */,
@@ -363,6 +377,8 @@
 				346DF20CD6D686ABE8BD94D4 /* guide-panel-night.png in Resources */,
 				570545971E55B5AE1C5003CE /* guide-settings-day.png in Resources */,
 				7A0F8F44A7A99F27437D481C /* guide-settings-night.png in Resources */,
+				DEEC254C2BA73F7664010E52 /* guide-truthRun-day.png in Resources */,
+				D5432037844A6A19628D9170 /* guide-truthRun-night.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -421,7 +437,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -429,7 +445,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.2;
+				MARKETING_VERSION = 0.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSBatteryManager;
 				PRODUCT_NAME = "AMS Battery Manager";
 				SDKROOT = macosx;
@@ -444,7 +460,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = D24ENP83QQ;
 				ENABLE_HARDENED_RUNTIME = NO;
 				INFOPLIST_FILE = App/Config/Info.plist;
@@ -452,7 +468,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.2;
+				MARKETING_VERSION = 0.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.schabbauer.AMSBatteryManager;
 				PRODUCT_NAME = "AMS Battery Manager";
 				SDKROOT = macosx;

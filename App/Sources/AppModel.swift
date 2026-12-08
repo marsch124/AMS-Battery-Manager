@@ -184,7 +184,7 @@ final class AppModel: ObservableObject {
     }
     private func recordDay(_ reading: Reading) {
         guard live, reading.whenNew > 0, reading.fullToday > 0 else { return }
-        let today = Health.Day(day: Clock.day(now), full: reading.fullToday, whenNew: reading.whenNew, rounds: reading.rounds)
+        let today = Health.Day(day: Clock.day(now), full: reading.fullToday, whenNew: reading.whenNew, rounds: reading.rounds, mac: reading.macHealth)
         guard days.last != today else { return }
         let isNewDay = days.last?.day != today.day
         Health.record(&days, today: today)
@@ -219,11 +219,13 @@ final class AppModel: ObservableObject {
     func tick() {
         let wall = Date().timeIntervalSince1970
         now = wall
-        guard let list = BatteryReader.list(), let reading = Reading.parse(list) else {
+        guard let list = BatteryReader.list(), var reading = Reading.parse(list) else {
             self.reading = nil
             coach = Coach(tone: .note, text: "This Mac has no battery to read.")
             return
         }
+        reading.macHealth = macHealth
+        if wall - macHealthAsked >= 3600 { lookAtMacHealth(wall) }
         self.reading = reading
         flow = Flow(reading)
         lowPowerOn = ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -530,6 +532,27 @@ final class AppModel: ObservableObject {
                 self.helperInstalled = HelperInstaller.installed
             }
             _ = self
+        }
+    }
+
+    // MARK: The Mac's own health figure
+
+    /// The Mac's "Maximum Capacity", asked once an hour (it changes at most once a day).
+    private var macHealth: Int?
+    private var macHealthAsked = 0.0
+
+    private func lookAtMacHealth(_ wall: Double) {
+        macHealthAsked = wall
+        DispatchQueue.global(qos: .utility).async {
+            let found = Self.run("/usr/sbin/system_profiler", ["SPPowerDataType", "-json"])
+                .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+                .flatMap(MacHealth.parse)
+            DispatchQueue.main.async {
+                guard let found, found != self.macHealth else { return }
+                self.macHealth = found
+                Diary.note("The Mac's own health figure: \(found) %")
+                self.tick()
+            }
         }
     }
 

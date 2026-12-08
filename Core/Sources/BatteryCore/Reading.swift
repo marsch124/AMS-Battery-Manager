@@ -31,6 +31,12 @@ public struct Reading: Equatable {
     /// What the battery held when new, what the Mac counts as full today, and what is in it now (mAh).
     public var whenNew: Double
     public var fullToday: Double
+    /// Really filling: the Mac says charging AND watts go into the battery. A Mac on a weak charger can say
+    /// "charging" while the battery empties; then the bolt would lie.
+    public var filling: Bool { charging && battery >= 0.5 }
+    /// The Mac's own "Maximum Capacity" (System Settings › Battery), when known; health uses it first,
+    /// so the app never shows a second, different figure for the same thing.
+    public var macHealth: Int?
     public var insideNow: Double
     /// Each cell's volts.
     public var cells: [Double]

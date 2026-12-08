@@ -84,7 +84,7 @@ public struct Mark: Equatable {
 
     public init(reading: Reading, hold: Hold) {
         fill = Double(max(0, min(100, reading.level))) / 100
-        sign = reading.charging ? .bolt : reading.plugged ? .plug : .none
+        sign = reading.filling ? .bolt : reading.plugged ? .plug : .none
         let low = !reading.plugged && reading.level <= LowPowerRule.level
         if low || Heat.level(reading.temperature) == .hot {
             tint = .amber

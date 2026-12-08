@@ -73,7 +73,7 @@ struct PanelView: View {
 
     private func levelRow(_ reading: Reading) -> some View {
         HStack(alignment: .center, spacing: 8) {
-            LevelBattery(level: reading.level, charging: reading.charging, scheme: scheme)
+            LevelBattery(level: reading.level, charging: reading.filling, scheme: scheme, plugged: reading.plugged)
             VStack(alignment: .leading, spacing: 1) {
             Text(TimeLeft.words(model.left)).font(.callout.weight(.medium)).foregroundStyle(.secondary)
                 .lineLimit(1).minimumScaleFactor(0.8).accessibilityIdentifier("timeLeft")
@@ -234,17 +234,21 @@ struct PanelView: View {
         let heat = Heat.level(reading.temperature)
         let cells = Cells.verdict(reading.cells)
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: 4), GridItem(.flexible(), spacing: 4)], spacing: 4) {
-            tileButton(.health, Tile(symbol: "heart.fill", part: .health, value: Words.percent(percent), label: "Health",
+            tileButton(.health, Tile(symbol: "heart.fill", part: .health, ring: Self.healthRing(percent), value: Words.percent(percent), label: "Health",
                  detail: "\(Words.count(reading.rounds)) of \(Words.count(reading.roundsMadeFor)) rounds", id: "tileHealth"))
-            tileButton(.heat, Tile(symbol: "thermometer.medium", part: .heat, value: reading.temperature.map { Words.degrees($0) } ?? "–", label: "Temperature",
+            tileButton(.heat, Tile(symbol: "thermometer.medium", part: .heat, ring: heat == .hot ? .harm : nil, value: reading.temperature.map { Words.degrees($0) } ?? "–", label: "Temperature",
                  detail: heat == .warm ? "Warm, still fine" : heat == .hot ? "Hot, give it air" : Heat.word(heat), id: "tileHeat"))
-            tileButton(.cells, Tile(symbol: "square.split.2x1.fill", part: .cells, value: Cells.word(cells), label: "\(reading.cells.count) cells",
+            tileButton(.cells, Tile(symbol: "square.split.2x1.fill", part: .cells, ring: cells == .even || cells == .unknown ? nil : .note, value: Cells.word(cells), label: "\(reading.cells.count) cells",
                  detail: reading.cells.isEmpty ? "no word" : reading.cells.map { String(format: "%.2f", $0) }.joined(separator: " · ") + " V",
                  id: "tileCells", cells: reading.cells))
-            tileButton(.charger, Tile(symbol: "powerplug.fill", part: .charger, value: reading.charger.map { "\($0.watts) W" } ?? "–",
+            tileButton(.charger, Tile(symbol: "powerplug.fill", part: .charger, ring: model.chargerVerdict == .tooWeak ? .note : nil, value: reading.charger.map { "\($0.watts) W" } ?? "–",
                  label: reading.charger == nil ? "Charger" : "at most", detail: ChargerCheck.word(model.chargerVerdict), id: "tileCharger"))
         }
     }
+
+    /// Colour only when it matters: a tile keeps its own colour and gets an amber ring when it needs your eye
+    /// (health under 80 %, cells apart, charger too weak), a red ring when it harms (hot).
+    static func healthRing(_ percent: Int) -> Part? { percent > 0 && percent < Health.serviceLevel ? .note : nil }
 
     private func toggle(_ topic: Topic) {
         withAnimation(.easeInOut(duration: 0.15)) { explain = explain == topic ? nil : topic }
@@ -421,6 +425,8 @@ struct PanelView: View {
 struct Tile: View {
     let symbol: String
     let part: Part
+    /// An amber or red ring around the tile when it needs your eye; nil = none.
+    var ring: Part? = nil
     let value: String
     let label: String
     let detail: String
@@ -440,13 +446,21 @@ struct Tile: View {
                     Text(value).font(.system(size: 17, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                     Text(label).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.6)
                 }
-                Text(detail).font(.caption).opacity(0.9).lineLimit(1).minimumScaleFactor(0.7)
+                HStack(spacing: 3) {
+                    if ring != nil { Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10, weight: .bold)) }
+                    Text(detail).font(.caption).opacity(0.9).lineLimit(1).minimumScaleFactor(0.7)
+                }
             }
             Spacer(minLength: 0)
         }
         .foregroundStyle(.white)
         .padding(.leading, 6).padding(.trailing, 12).padding(.vertical, 5)
         .background(part.fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay {
+            if let ring {
+                RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(ring.night, lineWidth: 3)
+            }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(id)
     }
@@ -550,27 +564,31 @@ struct LevelBattery: View {
     let charging: Bool
     let scheme: ColorScheme
 
+    var plugged = false
+    /// Low and not plugged in: amber, the same rule as the mark in the menu bar.
+    static func part(level: Int, plugged: Bool) -> Part { level <= NoticeRules.lowLevel && !plugged ? .note : .battery }
+
     var body: some View {
-        let part = Part.battery
-        HStack(spacing: 2) {
-            HStack(spacing: 3) {
-                Text(Words.percent(level)).font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
+        let part = Self.part(level: level, plugged: plugged)
+        HStack(spacing: 1.5) {
+            HStack(spacing: 2) {
+                Text(Words.percent(level)).font(.system(size: 20, weight: .bold, design: .rounded)).monospacedDigit()
                     .lineLimit(1).fixedSize()
-                if charging { Image(systemName: "bolt.fill").font(.system(size: 15, weight: .bold)) }
+                if charging { Image(systemName: "bolt.fill").font(.system(size: 12, weight: .bold)) }
             }
             .foregroundStyle(part.words(scheme))
-            .padding(.horizontal, 10).padding(.vertical, 3)
+            .padding(.horizontal, 7).padding(.vertical, 1)
             .fixedSize()
             .background {
                 GeometryReader { box in
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
                         .fill(part.fill.opacity(scheme == .dark ? 0.45 : 0.25))
-                        .frame(width: max(0, (box.size.width - 6) * CGFloat(min(100, max(0, level))) / 100))
-                        .padding(3)
+                        .frame(width: max(0, (box.size.width - 5) * CGFloat(min(100, max(0, level))) / 100))
+                        .padding(2.5)
                 }
             }
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(part.fill, lineWidth: 2.5))
-            RoundedRectangle(cornerRadius: 2, style: .continuous).fill(part.fill).frame(width: 5, height: 14)
+            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(part.fill, lineWidth: 2))
+            RoundedRectangle(cornerRadius: 1.5, style: .continuous).fill(part.fill).frame(width: 3.5, height: 10)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("levelNow")

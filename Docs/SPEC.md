@@ -128,6 +128,14 @@ Before the first reading the line says "Reading the battery…".
 - **Temperature tile** detail: "Fine", "Warm, still fine", "Hot, give it air".
 - **Cells tile**: one outlined white bar per cell instead of the symbol, filled to (volts − 3.0) / 1.35 (at least 8 %).
 
+### 3.2 Changes in 0.2.1
+
+- **Level battery** smaller: figure 20 pt (was 26), outline 2 pt, corner 6, nub 3.5 × 10. Amber (note) when the level is at or under 20 % and not plugged in — the same rule as the amber menu bar mark; otherwise green.
+- **Honest bolt.** `Reading.filling` = the Mac says charging AND at least 0.5 W goes into the battery. The bolt next to the level and the bolt in the menu bar mark use it; plugged in but not filling shows the plug in the mark. (A weak charger lets the Mac say "charging" while the battery empties.)
+- **Health = the Mac's own figure.** Once an hour `system_profiler SPPowerDataType -json` › `sppower_battery_health_maximum_capacity` ("83 %") is read in the background (`MacHealth.parse`) and put into `Reading.macHealth`; `Health.percent` uses it first, else full ÷ when new. Health days store it as `mac` (older days have none). So the panel matches System Settings › Battery.
+- **Rings.** A tile keeps its own colour; when it needs your eye it gets a 3 pt amber ring and a warning sign before its detail line (health under 80 %, cells apart or one behind, charger too weak); a hot battery gets a red ring.
+- **Check flag** `--panel-now <folder>` draws the panel from the real battery, day and night (after 6 s, so the Mac's health figure is in).
+
 ## 4. The power river
 
 Three figures, in watts, worked out from one reading (`Flow`):
@@ -501,7 +509,7 @@ The helper's version is "2" (it was "1" in 0.1). The app asks it at start; a dif
 
 ## 18. Settings
 
-One window "Settings" (520 points wide) with three tabs: **Settings**, **How it works**, **What's new**. Switches act at once; "Done" (and Escape) only closes the window. The footer shows "AMS Battery Manager 0.2 (2)". Cards, top to bottom, with defaults:
+One window "Settings" (520 points wide) with three tabs: **Settings**, **How it works**, **What's new**. Switches act at once; "Done" (and Escape) only closes the window. The footer shows "AMS Battery Manager 0.2.1 (3)". Cards, top to bottom, with defaults:
 
 | Card | Control | Default |
 |---|---|---|

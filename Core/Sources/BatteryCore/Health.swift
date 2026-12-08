@@ -6,6 +6,7 @@ public enum Health {
 
     /// Percent of what it held when new.
     public static func percent(_ reading: Reading) -> Int {
+        if let mac = reading.macHealth, mac > 0 { return min(100, mac) }
         guard reading.whenNew > 0 else { return 0 }
         return min(100, Int((reading.fullToday / reading.whenNew * 100).rounded()))
     }
@@ -36,10 +37,15 @@ public enum Health {
         public var full: Double
         public var whenNew: Double
         public var rounds: Int
-        public init(day: String, full: Double, whenNew: Double, rounds: Int) {
-            self.day = day; self.full = full; self.whenNew = whenNew; self.rounds = rounds
+        /// The Mac's own figure that day, when known (older entries have none).
+        public var mac: Int?
+        public init(day: String, full: Double, whenNew: Double, rounds: Int, mac: Int? = nil) {
+            self.day = day; self.full = full; self.whenNew = whenNew; self.rounds = rounds; self.mac = mac
         }
-        public var percent: Double { whenNew > 0 ? full / whenNew * 100 : 0 }
+        public var percent: Double {
+            if let mac, mac > 0 { return Double(mac) }
+            return whenNew > 0 ? full / whenNew * 100 : 0
+        }
     }
 
     /// Adds today's entry, or replaces it (the newest reading of a day counts). Days stay in order.
@@ -281,5 +287,18 @@ public struct OtherBattery: Equatable, Identifiable {
             }
         }
         return found.sorted { $0.name < $1.name }
+    }
+}
+
+/// The Mac's own battery health from `system_profiler SPPowerDataType -json`.
+public enum MacHealth {
+    /// "83 %" under sppower_battery_health_info › sppower_battery_health_maximum_capacity; nil when missing.
+    public static func parse(_ json: [String: Any]) -> Int? {
+        for item in json["SPPowerDataType"] as? [[String: Any]] ?? [] {
+            if let info = item["sppower_battery_health_info"] as? [String: Any],
+               let text = info["sppower_battery_health_maximum_capacity"] as? String,
+               let value = Int(text.filter(\.isNumber)), value > 0, value <= 100 { return value }
+        }
+        return nil
     }
 }
