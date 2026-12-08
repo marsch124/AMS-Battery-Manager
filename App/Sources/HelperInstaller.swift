@@ -12,26 +12,45 @@ enum HelperInstaller {
 
     /// The helper as it travels inside the app.
     static var bundledTool: String { Bundle.main.bundlePath + "/Contents/Library/HelperTools/" + HelperInfo.label }
-    static var bundledOrder: String? { Bundle.main.path(forResource: HelperInfo.label, ofType: "plist") }
+
+    /// The start order for the Mac, written out by the install step itself. It is never copied from a file:
+    /// a file inside the app could be changed by any program before the password is typed.
+    static var orderText: String {
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+            + "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">"
+            + "<plist version=\"1.0\"><dict>"
+            + "<key>Label</key><string>\(HelperInfo.label)</string>"
+            + "<key>ProgramArguments</key><array><string>\(HelperInfo.toolPath)</string></array>"
+            + "<key>MachServices</key><dict><key>\(HelperInfo.label)</key><true/></dict>"
+            + "<key>AssociatedBundleIdentifiers</key><array><string>\(HelperInfo.appID)</string></array>"
+            + "</dict></plist>"
+    }
 
     static var installed: Bool {
         FileManager.default.fileExists(atPath: HelperInfo.toolPath) && FileManager.default.fileExists(atPath: HelperInfo.orderPath)
     }
 
-    /// What runs with the Mac's deepest rights when you allow the helper. In order: check that the helper
-    /// inside the app is the real one, stop an older helper, copy the new one where only the Mac's
-    /// administrator can change it, and tell the Mac to start it whenever the app asks.
-    /// The same steps install it the first time and update it later.
-    static func installScript(tool: String, order: String) -> String {
+    /// What runs with the Mac's deepest rights when you allow the helper. In order: copy the helper into a
+    /// fresh folder that only the Mac's administrator can touch, check THAT copy is the real one (so it cannot
+    /// be swapped between the check and the copy), stop an older helper, put the checked copy in place, write
+    /// the start order from the fixed text above, and tell the Mac to start the helper whenever the app asks.
+    /// Nothing a normal program can change is ever run or trusted. The same steps install and update.
+    static func installScript(tool: String) -> String {
         let label = HelperInfo.label
         return [
-            "/usr/bin/codesign -v -R='\(HelperInfo.helperRequirement)' '\(tool)'",
+            "umask 022",
             "/bin/mkdir -p /Library/PrivilegedHelperTools",
+            "/usr/sbin/chown root:wheel /Library/PrivilegedHelperTools",
+            "/bin/chmod 755 /Library/PrivilegedHelperTools",
+            "D=$(/usr/bin/mktemp -d /Library/PrivilegedHelperTools/.amsbattery.XXXXXX)",
+            "/bin/cp -f '\(tool)' \"$D/helper\"",
+            "/usr/sbin/chown root:wheel \"$D/helper\"",
+            "/bin/chmod 755 \"$D/helper\"",
+            "{ /usr/bin/codesign -v -R='\(HelperInfo.helperRequirement)' \"$D/helper\" || { /bin/rm -rf \"$D\"; exit 1; }; }",
             "{ /bin/launchctl bootout system/\(label) 2>/dev/null && /bin/sleep 1; /usr/bin/true; }",
-            "/bin/cp -f '\(tool)' '\(HelperInfo.toolPath)'",
-            "/usr/sbin/chown root:wheel '\(HelperInfo.toolPath)'",
-            "/bin/chmod 755 '\(HelperInfo.toolPath)'",
-            "/bin/cp -f '\(order)' '\(HelperInfo.orderPath)'",
+            "/bin/mv -f \"$D/helper\" '\(HelperInfo.toolPath)'",
+            "/bin/rmdir \"$D\"",
+            "/usr/bin/printf '%s' '\(orderText)' > '\(HelperInfo.orderPath)'",
             "/usr/sbin/chown root:wheel '\(HelperInfo.orderPath)'",
             "/bin/chmod 644 '\(HelperInfo.orderPath)'",
             "/bin/launchctl bootstrap system '\(HelperInfo.orderPath)'",
@@ -48,15 +67,14 @@ enum HelperInstaller {
     /// Installs the helper, or updates an older one. One password box.
     static func install(_ done: @escaping (Outcome) -> Void) {
         let tool = bundledTool
-        guard FileManager.default.fileExists(atPath: tool), let order = bundledOrder,
-              !tool.contains("'"), !order.contains("'") else {
+        guard FileManager.default.fileExists(atPath: tool), !tool.contains("'") else {
             Diary.note("Helper install: the helper is missing from the app")
             done(.failed("the helper is missing from the app"))
             return
         }
         Diary.note("Helper install asked for (version \(HelperInfo.version))")
-        asAdministrator(installScript(tool: tool, order: order),
-                        prompt: "AMS Battery Manager wants to add its small helper, so it can switch Low Power Mode by itself.") { outcome in
+        asAdministrator(installScript(tool: tool),
+                        prompt: "AMS Battery Manager wants to add its small helper, so it can switch Low Power Mode by itself and wake the Mac for Full by.") { outcome in
             Diary.note("Helper install: \(outcome)")
             done(outcome)
         }

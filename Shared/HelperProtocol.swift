@@ -4,7 +4,7 @@ import Foundation
 @objc protocol BatteryHelperProtocol {
     /// The helper's own version, so the app notices an old one.
     func version(reply: @escaping (String) -> Void)
-    /// Switches Low Power Mode on or off for battery power (the Mac runs `pmset -b lowpowermode 1` or `0`).
+    /// Switches Low Power Mode on or off for battery power (the Mac runs `pmset -b lowpowermode 1` or `0`, or `-b powermode` on a Mac that lists that word).
     func setLowPowerOnBattery(_ on: Bool, reply: @escaping (Bool, String) -> Void)
     /// Reads it back. First answer: could the helper read it. Second: is it on.
     func lowPowerOnBattery(reply: @escaping (Bool, Bool, String) -> Void)

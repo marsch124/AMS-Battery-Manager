@@ -77,7 +77,10 @@ public enum Health {
         guard let first = points.first, let last = points.last else { return .needsDays(daysForForecast) }
         if last.y < Double(serviceLevel) { return .below }
         let span = Int(last.x - first.x) + 1
-        guard span >= daysForForecast, points.count >= 5 else { return .needsDays(max(1, daysForForecast - span)) }
+        // Days the Mac was off leave no entry: five entries at the least, spread over two weeks.
+        guard span >= daysForForecast, points.count >= 5 else {
+            return .needsDays(max(1, daysForForecast - span, 5 - points.count))
+        }
         let n = Double(points.count)
         let meanX = points.map(\.x).reduce(0, +) / n, meanY = points.map(\.y).reduce(0, +) / n
         let spread = points.map { ($0.x - meanX) * ($0.x - meanX) }.reduce(0, +)
@@ -248,7 +251,8 @@ public struct OtherBattery: Equatable, Identifiable {
     public static func parse(bluetooth json: [String: Any]) -> [OtherBattery] {
         var found: [OtherBattery] = []
         for section in json["SPBluetoothDataType"] as? [[String: Any]] ?? [] {
-            for key in ["device_connected", "device_not_connected"] {
+            // Only devices connected now: a level remembered from last week is no news.
+            for key in ["device_connected"] {
                 for entry in section[key] as? [[String: Any]] ?? [] {
                     for (name, value) in entry {
                         guard let facts = value as? [String: Any] else { continue }

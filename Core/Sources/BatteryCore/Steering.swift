@@ -42,6 +42,9 @@ public struct Steering: Codable, Equatable {
     public var heatGuard = true
     /// A fill is paused for heat right now.
     public var heatPaused = false
+    /// The "full by" moment whose fill has begun. Once begun it stays begun: the start time is worked out
+    /// from the level, and a level that climbs faster than expected must not call the fill off again.
+    public var fillStartedFor: Double?
 
     public init() {}
 
@@ -63,7 +66,7 @@ public struct Steering: Codable, Equatable {
         public var phase: Phase
     }
 
-    /// A "Fill up once" that never met a charger is forgotten after this long.
+    /// A "Fill up once" ends after this long at the latest, pulled plug or not; then your level counts again.
     public static let fillOnceGivesUp = 12.0 * 3600
     /// After the "full by" moment the battery stays full this long, then your level counts again.
     public static let staysFull = 3.0 * 3600
@@ -78,7 +81,8 @@ public struct Steering: Codable, Equatable {
         for offset in -1...7 {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
                   let minutes = weekly[calendar.component(.weekday, from: day)],
-                  let moment = calendar.date(byAdding: .minute, value: minutes, to: day)?.timeIntervalSince1970 else { continue }
+                  // By the clock, not by counting minutes: right also on the day summer time begins or ends.
+                  let moment = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day)?.timeIntervalSince1970 else { continue }
             if moment + Steering.staysFull > now, moment != doneFullBy, best.map({ moment < $0 }) ?? true { best = moment }
         }
         return best
@@ -94,7 +98,7 @@ public struct Steering: Codable, Equatable {
     /// `minutesToFill`: how long charging from here to 100 % takes.
     public mutating func decide(reading: Reading, now: Double, calendar: Calendar, minutesToFill: Int) -> Decision {
         guard holdOn else {
-            fillOnceSince = nil; fillSawCharger = false; heatPaused = false
+            fillOnceSince = nil; fillSawCharger = false; heatPaused = false; fillStartedFor = nil
             return Decision(limit: 100, phase: .off)
         }
         let mine = Hold.nearest(min(level, 95))
@@ -113,21 +117,22 @@ public struct Steering: Codable, Equatable {
         }
         if filling == nil, let moment = deadline(now: now, calendar: calendar) {
             let start = moment - Double(minutesToFill) * 60 - Steering.margin
-            if now < start {
-                heatPaused = false
+            if now < start, fillStartedFor != moment {
+                heatPaused = false; fillStartedFor = nil
                 return Decision(limit: mine, phase: .fullByWaiting(deadline: moment, start: start))
             }
+            fillStartedFor = moment
             if reading.plugged { fillSawCharger = true }
             // Off you went with the Mac: this "full by" is done.
             if fillSawCharger && !reading.plugged {
-                doneFullBy = moment; fillSawCharger = false
+                doneFullBy = moment; fillSawCharger = false; fillStartedFor = nil
                 if fullByOnce == moment { fullByOnce = nil }
             } else {
                 filling = .fullByFilling(deadline: moment)
             }
         }
         guard let filling else {
-            heatPaused = false
+            heatPaused = false; fillStartedFor = nil
             if fillOnceSince == nil { fillSawCharger = false }
             return Decision(limit: mine, phase: .holding)
         }
@@ -154,11 +159,14 @@ public enum FillTime {
     public static let slowTop = 2.5
 
     /// Minutes from `level` to `target` at `watts` into the battery.
-    public static func minutes(from level: Int, to target: Int, wattHoursFull: Double, watts: Double) -> Int {
+    /// `measuredNow`: the watts were measured just now. Above 80 % they are then already the slow ones,
+    /// so the slow part is not counted slow a second time.
+    public static func minutes(from level: Int, to target: Int, wattHoursFull: Double, watts: Double, measuredNow: Bool = false) -> Int {
         guard target > level, watts > 0, wattHoursFull > 0 else { return 0 }
         let quick = Double(max(0, min(target, 80) - min(level, 80)))
         let slow = Double(max(0, target - max(level, 80)))
-        return Int(((quick + slow * slowTop) / 100 * wattHoursFull / watts * 60).rounded())
+        let factor = measuredNow && level >= 80 ? 1 : slowTop
+        return Int(((quick + slow * factor) / 100 * wattHoursFull / watts * 60).rounded())
     }
 }
 
@@ -192,11 +200,11 @@ public enum TimeLeft {
         if reading.plugged {
             guard reading.charging, reading.level < target else { return .none }
             if let steady, steady > 1 {
-                return .full(minutes: FillTime.minutes(from: reading.level, to: target, wattHoursFull: reading.wattHoursFull, watts: steady), at: target)
+                return .full(minutes: FillTime.minutes(from: reading.level, to: target, wattHoursFull: reading.wattHoursFull, watts: steady, measuredNow: true), at: target)
             }
             if let minutes = reading.macSaysToFull, target >= 100 { return .full(minutes: minutes, at: target) }
             if reading.battery > 1 {
-                return .full(minutes: FillTime.minutes(from: reading.level, to: target, wattHoursFull: reading.wattHoursFull, watts: reading.battery), at: target)
+                return .full(minutes: FillTime.minutes(from: reading.level, to: target, wattHoursFull: reading.wattHoursFull, watts: reading.battery, measuredNow: true), at: target)
             }
             return .none
         }
@@ -224,9 +232,11 @@ public enum LowPowerRule {
     public static let level = 20
 
     public static func step(auto: Bool, reading: Reading, isOn: Bool, weSwitched: inout Bool) -> Action {
+        // Back at the plug: what the app switched on, it switches off. Not asked whether it is on right now:
+        // at the plug the Mac may say "off" while the setting for battery power is still on.
         if weSwitched, reading.plugged {
             weSwitched = false
-            return isOn ? .switchOff : .none
+            return .switchOff
         }
         // You switched it off yourself meanwhile: the app does not switch it on a second time.
         guard auto, !reading.plugged, reading.level <= level, !isOn, !weSwitched else { return .none }

@@ -40,8 +40,8 @@ public struct Coach: Equatable {
         if reading.plugged {
             if hold.holding(reading) { return Coach(tone: .fine, text: "Holding at \(hold.limit) %. All fine.") }
             if phase == .off || hold.limit >= 100 {
-                if reading.level >= 95 { return Coach(tone: .note, text: "Full and at the plug. Holding at 80 % is kinder to the battery.") }
                 if !hold.supported { return Coach(tone: .fine, text: "Charging to 100 %. This Mac has no charge limit to hold a level.") }
+                if reading.level >= 95 { return Coach(tone: .note, text: "Full and at the plug. Holding a level is kinder to the battery.") }
             }
             if heat == .warm, reading.charging {
                 return Coach(tone: .note, text: "A little warm (\(degrees)) while charging. Fine, but cooler is kinder.")

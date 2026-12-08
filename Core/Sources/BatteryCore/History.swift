@@ -41,6 +41,8 @@ public struct History: Codable, Equatable {
     @discardableResult
     public mutating func add(_ sample: Sample) -> Bool {
         if let last = samples.last, sample.t - last.t < History.everySeconds - 1, sample.t >= last.t { return false }
+        // The Mac's clock was set back: readings "from the future" go, so the list stays in order.
+        if let last = samples.last, sample.t < last.t { samples.removeAll { $0.t >= sample.t } }
         samples.append(sample)
         tidy(now: sample.t)
         return true

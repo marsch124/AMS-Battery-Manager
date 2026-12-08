@@ -20,7 +20,7 @@ public struct Notice: Equatable {
             switch self {
             case .low: return "When the battery falls to 20 % and the Mac is not plugged in."
             case .reached: return "When the Mac has charged to your level and holds it."
-            case .stopped: return "When the Mac is plugged in but stops charging before your level."
+            case .stopped: return "When the Mac is plugged in but stops charging well below your level."
             case .weakCharger: return "When the charger gives less than the Mac uses."
             case .hot: return "When the battery has been at 35° or more for five minutes."
             case .otherLow: return "When headphones, a keyboard or a mouse fall to 15 %."
@@ -79,9 +79,10 @@ public enum NoticeRules {
             memory.reachedTold = true
             due.append(Notice(kind: .reached, text: holding ? "Holding at \(hold.limit) %." : "The battery is full."))
         }
-        // Stopped: at the plug, not charging, and well under where it should stop.
+        // Stopped: at the plug, not charging, and well under where it should stop. With no limit set the Mac's own
+        // "optimised charging" may wait at 80 % on purpose, so only a stop under 80 % counts.
         let stopped = reading.plugged && !reading.charging && !reading.full && !holding
-            && reading.level < target - Hold.slack && charger != .tooWeak
+            && reading.level < min(target, 80) - Hold.slack && charger != .tooWeak
         if stopped {
             if memory.stoppedSince == nil { memory.stoppedSince = now }
             if let since = memory.stoppedSince, now - since >= stoppedPatience, !memory.stoppedTold {
@@ -115,7 +116,7 @@ public enum NoticeRules {
         return due.filter { on.contains($0.kind) }
     }
 
-    /// Notices for the other batteries: once when one falls to 15 %, again only after it was charged or a day passed.
+    /// Notices for the other batteries: once when one falls to 15 %, again only after it was charged or most of a day (20 hours) passed.
     public static func others(_ memory: inout NoticeMemory, batteries: [OtherBattery], now: Double, on: Set<Notice.Kind>) -> [Notice] {
         var due: [Notice] = []
         for battery in batteries {

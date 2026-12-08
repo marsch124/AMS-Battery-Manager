@@ -80,10 +80,42 @@ final class PowerWriter {
     }
 
     func setLowPower(_ on: Bool) -> (Bool, String) {
-        // The only two commands that can ever run: "-b lowpowermode 1" and "-b lowpowermode 0".
-        let answer = Pmset.run(["-b", "lowpowermode", on ? "1" : "0"])
-        HelperLog.note("Low Power Mode on battery \(on ? "on" : "off"): " + (answer.ok ? "done" : "failed (\(answer.output))"))
-        return (answer.ok, answer.ok ? "" : answer.output)
+        // The only commands that can ever run: "-b lowpowermode 1|0", or on a Mac that lists "powermode"
+        // instead (0 normal, 1 low, 2 high), "-b powermode 1|0". Which word: the one the Mac itself lists.
+        let listed = batteryLine()
+        let word = listed?.word ?? "lowpowermode"
+        // "High Power" on battery is the owner's own choice: switching Low Power off never touches it.
+        if !on, word == "powermode", listed?.value != "1" {
+            HelperLog.note("Low Power Mode on battery off: was not on, nothing changed")
+            return (true, "")
+        }
+        let answer = Pmset.run(["-b", word, on ? "1" : "0"])
+        // Believed only when the Mac lists the new state afterwards.
+        let after = batteryLine()
+        let stands = after.map { ($0.value == "1") == on } ?? answer.ok
+        let fine = answer.ok && stands
+        HelperLog.note("Low Power Mode on battery \(on ? "on" : "off") (\(word)): " + (fine ? "done" : "failed (\(answer.output))"))
+        return (fine, fine ? "" : (answer.output.isEmpty ? "the Mac did not take it" : answer.output))
+    }
+
+    /// The Low Power line of the "Battery Power:" block of `pmset -g custom`: the Mac's word for it and its value.
+    private func batteryLine() -> (word: String, value: String)? {
+        let answer = Pmset.run(["-g", "custom"])
+        guard answer.ok else { return nil }
+        var inBattery = false
+        for raw in answer.output.split(separator: "\n", omittingEmptySubsequences: false) {
+            let line = String(raw)
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty { continue }
+            if let first = line.first, !first.isWhitespace {
+                inBattery = trimmed.hasPrefix("Battery Power")
+                continue
+            }
+            guard inBattery else { continue }
+            let parts = trimmed.split(whereSeparator: { $0 == " " || $0 == "\t" })
+            if parts.count >= 2, parts[0] == "lowpowermode" || parts[0] == "powermode" { return (String(parts[0]), String(parts[1])) }
+        }
+        return nil
     }
 
     /// Reads the "Battery Power:" block of `pmset -g custom` and finds its "lowpowermode" line.

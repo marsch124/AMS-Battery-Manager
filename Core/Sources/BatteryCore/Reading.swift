@@ -165,6 +165,7 @@ public enum Words {
     /// One decimal: "4.16".
     public static func volts(_ value: Double) -> String { String(format: "%.2f V", value) }
     public static func hours(_ value: Double) -> String {
-        value < 10 ? String(format: "%.1f h", value) : "\(Int(value.rounded())) h"
+        if value < 0.05 { return "0 h" }
+        return value < 10 ? String(format: "%.1f h", value) : "\(Int(value.rounded())) h"
     }
 }
