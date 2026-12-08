@@ -45,8 +45,8 @@ enum LoginItem {
 }
 
 /// The app's colours. Each part has its own, and each means one thing in the whole app:
-/// blue = the charger · purple = what the Mac uses · green = the battery, and "all fine" · coral = your level
-/// (hold, fill up, full by) · pink = health · copper = temperature · olive = the cells · indigo = other batteries ·
+/// blue = the charger (pale blue: where its watts go, in the river) · purple = what the Mac uses · green = the battery,
+/// and "all fine" · grey = your level (hold, fill up, full by) · green/yellow/red = how full the battery is · pink = health · copper = temperature · olive = the cells · indigo = other batteries ·
 /// amber = a note that needs your eye · red = harmful.
 struct Part: Equatable {
     /// Full colour, behind white words and icons.
@@ -63,7 +63,21 @@ struct Part: Equatable {
     static let charger = Part(fill: rgb(0.15, 0.45, 0.78), day: rgb(0.12, 0.41, 0.76), night: rgb(0.50, 0.73, 0.98))
     static let mac = Part(fill: rgb(0.44, 0.32, 0.76), day: rgb(0.42, 0.30, 0.74), night: rgb(0.72, 0.64, 0.96))
     static let battery = Part(fill: rgb(0.13, 0.49, 0.31), day: rgb(0.11, 0.45, 0.28), night: rgb(0.40, 0.78, 0.56))
-    static let level = Part(fill: rgb(0.80, 0.31, 0.15), day: rgb(0.72, 0.26, 0.11), night: rgb(0.97, 0.58, 0.44))
+    /// Grey (0.5.1, his ask; was coral): your level — hold, fill up once, full by.
+    static let level = Part(fill: rgb(0.42, 0.44, 0.47), day: rgb(0.36, 0.38, 0.41), night: rgb(0.80, 0.82, 0.85))
+    /// Pale blue (0.5.1, his ask): the Mac and Battery boxes in the river, the charger's blue washed out.
+    static let chargerSoft = Part(fill: rgb(0.46, 0.64, 0.86), day: rgb(0.30, 0.50, 0.78), night: rgb(0.66, 0.80, 0.98))
+    /// Yellow: the level from 20 to 40 %, the same as the menu bar mark.
+    static let levelYellow = Part(fill: rgb(0.84, 0.68, 0.0), day: rgb(0.60, 0.47, 0.0), night: rgb(1.0, 0.86, 0.30))
+
+    /// How full the battery is, the menu bar mark's rule: green above 40 %, yellow 20 to 40 %, red under 20 %.
+    static func forLevel(_ level: Int) -> Part {
+        switch Mark.tint(level: level) {
+        case .green: return .battery
+        case .yellow: return .levelYellow
+        case .red: return .harm
+        }
+    }
     static let health = Part(fill: rgb(0.76, 0.17, 0.43), day: rgb(0.68, 0.13, 0.38), night: rgb(0.98, 0.56, 0.74))
     static let heat = Part(fill: rgb(0.66, 0.40, 0.13), day: rgb(0.55, 0.32, 0.08), night: rgb(0.90, 0.68, 0.42))
     static let cells = Part(fill: rgb(0.40, 0.50, 0.12), day: rgb(0.34, 0.44, 0.08), night: rgb(0.72, 0.82, 0.40))

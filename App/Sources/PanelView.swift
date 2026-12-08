@@ -90,6 +90,10 @@ struct PanelView: View {
             }
             Spacer(minLength: 0)
         }
+        .padding(6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Part.forLevel(reading.level).pale(scheme), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .accessibilityIdentifier("levelCard")
     }
 
     // MARK: Your level: hold, fill up once, full by
@@ -482,14 +486,14 @@ struct RiverView: View {
                     .frame(width: 112)
                 Streams(toMac: flow.toMac, toBattery: max(0, flow.toBattery), moving: moving).frame(width: 40, height: 90)
                 VStack(spacing: 6) {
-                    box("Mac", Words.watts(flow.toMac), symbol: "laptopcomputer", part: .mac, id: "riverMac")
+                    box("Mac", Words.watts(flow.toMac), symbol: "laptopcomputer", part: .chargerSoft, id: "riverMac")
                     box("Battery", flow.batteryRests ? "resting" : Words.signedWatts(flow.toBattery),
-                        symbol: flow.toBattery >= 1 ? "battery.100percent.bolt" : "battery.75percent", part: .battery, id: "riverBattery")
+                        symbol: flow.toBattery >= 1 ? "battery.100percent.bolt" : "battery.75percent", part: .chargerSoft, id: "riverBattery")
                 }
             } else {
-                box("Battery", Words.signedWatts(flow.toBattery), symbol: "battery.75percent", part: .battery, id: "riverBattery")
+                box("Battery", Words.signedWatts(flow.toBattery), symbol: "battery.75percent", part: .chargerSoft, id: "riverBattery")
                 Streams(toMac: flow.toMac, toBattery: 0, single: true, moving: moving).frame(width: 40, height: 42)
-                box("Mac", Words.watts(flow.toMac), symbol: "laptopcomputer", part: .mac, id: "riverMac")
+                box("Mac", Words.watts(flow.toMac), symbol: "laptopcomputer", part: .chargerSoft, id: "riverMac")
             }
         }
         .accessibilityIdentifier("river")
@@ -548,10 +552,10 @@ struct RiverView: View {
                                    style: StrokeStyle(lineWidth: max(1.2, w * 0.45), lineCap: .round, dash: [3, 11], dashPhase: phase))
                 }
                 if single {
-                    stream(to: size.height / 2, watts: toMac, part: .battery)
+                    stream(to: size.height / 2, watts: toMac, part: .chargerSoft)
                 } else {
-                    stream(to: 21, watts: toMac, part: .mac)
-                    stream(to: size.height - 21, watts: toBattery, part: .battery)
+                    stream(to: 21, watts: toMac, part: .chargerSoft)
+                    stream(to: size.height - 21, watts: toBattery, part: .chargerSoft)
                 }
             }
         }
@@ -565,8 +569,8 @@ struct LevelBattery: View {
     let scheme: ColorScheme
 
     var plugged = false
-    /// Low and not plugged in: amber, the same rule as the mark in the menu bar.
-    static func part(level: Int, plugged: Bool) -> Part { level <= NoticeRules.lowLevel && !plugged ? .note : .battery }
+    /// How full: green above 40 %, yellow 20 to 40 %, red under 20 % — the same rule as the mark in the menu bar.
+    static func part(level: Int, plugged: Bool) -> Part { .forLevel(level) }
 
     var body: some View {
         let part = Self.part(level: level, plugged: plugged)

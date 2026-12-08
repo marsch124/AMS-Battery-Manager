@@ -173,13 +173,14 @@ enum Guide {
         GuideSign(look: .symbol("bolt.fill", .battery), name: "Bolt next to your level", meaning: "Watts really go into the battery."),
         GuideSign(look: .symbol("exclamationmark.triangle.fill", .note), name: "Amber ring around a tile", meaning: "This needs your eye: health under 80 %, cells apart, or the charger too weak. Click the tile for what to do."),
         GuideSign(look: .symbol("exclamationmark.triangle.fill", .harm), name: "Red ring around a tile", meaning: "This harms the battery: it is hot."),
-        GuideSign(look: .dot(.note), name: "Amber level", meaning: "The figure in the panel turns amber at 20 % or lower off the charger."),
+        GuideSign(look: .dot(.levelYellow), name: "Level panel colour", meaning: "The panel around your level: green above 40 %, yellow 20 to 40 %, red under 20 % \u{2014} like the menu bar mark."),
         GuideSign(look: .symbol("ellipsis", .charger), name: "Moving sparks in the river", meaning: "Power flowing; the faster, the more watts."),
         GuideSign(look: .symbol("square.split.2x1.fill", .cells), name: "Bars in the cells tile", meaning: "One bar per cell, as high as its volts."),
         GuideSign(look: .dot(.charger), name: "Blue", meaning: "The charger."),
-        GuideSign(look: .dot(.mac), name: "Purple", meaning: "What the Mac uses."),
+        GuideSign(look: .dot(.chargerSoft), name: "Pale blue", meaning: "In the river: where the charger's watts go \u{2014} the Mac and the battery."),
+        GuideSign(look: .dot(.mac), name: "Purple", meaning: "What the Mac uses, in the graphs and the hungriest app."),
         GuideSign(look: .dot(.battery), name: "Green", meaning: "The battery, and \u{201C}all fine\u{201D}."),
-        GuideSign(look: .dot(.level), name: "Coral", meaning: "Your level: hold, fill up once, full by."),
+        GuideSign(look: .dot(.level), name: "Grey", meaning: "Your level: hold, fill up once, full by."),
         GuideSign(look: .dot(.health), name: "Pink", meaning: "Health."),
         GuideSign(look: .dot(.heat), name: "Copper", meaning: "Temperature."),
         GuideSign(look: .dot(.cells), name: "Olive", meaning: "The cells."),
@@ -190,6 +191,13 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.5.1", date: "8 December 2026", groups: [
+            NewsGroup(title: "Changed", items: [
+                "The Mac and Battery boxes in the power river are now a washed-out blue, the charger's own blue made paler, and so are the streams into them. Before: Mac purple, Battery green. The Charger box stays full blue.",
+                "Your level now sits in its own panel, coloured by how full the battery is: green above 40 %, yellow from 20 to 40 %, red under 20 % \u{2014} the same rule as the menu bar mark. The battery figure inside takes the same colour. Before: no panel, the figure green, amber only at 20 % or lower off the charger.",
+                "The Hold at panel (80 \u{00B7} 85 \u{00B7} 90 \u{00B7} 95 \u{00B7} Off, Fill up once, Full by\u{2026}) is now grey instead of coral, and so is everything about your level elsewhere: the truth run row, the Settings cards and the dashed line in the level graph.",
+            ]),
+        ]),
         NewsEntry(version: "0.5", date: "8 December 2026", groups: [
             NewsGroup(title: "New", items: [
                 "The big battery screen now also shows each time you plug in the charger, so you see your level at a glance. At most once in 30 seconds, so a loose cable does not flash it again and again.",

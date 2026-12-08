@@ -84,9 +84,9 @@ Width 316 points; grows and shrinks with its content. From top to bottom (when t
 1. **Header**: the app tile, "AMS Battery Manager", the version number (0.2).
 2. **Coach line**: one line of advice with a symbol (tick-seal = fine, green; lightbulb = note, amber; triangle = harmful, red). Rules in section 3.1.
 3. **Power river**: section 4.
-4. **Level row**: the level in large digits (green), the time-left words next to it (empty when there is no answer), and on the right "Today 41 to 80 %" — the lowest and highest level today as the battery itself remembers them (`DailyMinSoc`, `DailyMaxSoc`); hidden when the Mac does not report them.
-5. **Your level card** (coral): section 6.
-   - If the Mac has a charge limit: a lock badge, "Hold at", the buttons 80 · 85 · 90 · 95 · Off (the chosen one is filled coral; none is chosen when Hold is Off; there is no 100 button, "Off" means 100). Under it two buttons side by side: "Fill up once" (becomes "Stop filling" and filled while a fill-up runs) and "Full by…" (becomes "Full by 07:00", "Full by tomorrow 07:00" or "Full by Thu 07:00" while a full-by moment counts, whether one-off or from the week plan). Both are greyed (45 % opacity, disabled) while Hold is Off. Pressing "Full by…" opens a small editor: "−" and "+" move the time in steps of 15 minutes (wrapping at midnight), starting at 07:00 or at the current full-by time; buttons Cancel, "Remove" (only when a full-by moment exists and it is a one-off time) or "Skip this one" (only when the moment that counts comes from the week plan) and Save (filled). If the Mac refused a level, one amber line under the buttons says why (`limitTrouble`).
+4. **Level panel** (0.5.1): a card (padding 6, corner 10) whose pale background follows how full the battery is — green above 40 %, yellow 20–40 %, red under 20 % (`Part.forLevel`, the menu bar mark's rule); inside, the level battery in the same colour, the time-left words next to it (empty when there is no answer), and on the right "Today 41 to 80 %" — the lowest and highest level today as the battery itself remembers them (`DailyMinSoc`, `DailyMaxSoc`); hidden when the Mac does not report them.
+5. **Your level card** (grey, 0.5.1; coral before): section 6.
+   - If the Mac has a charge limit: a lock badge, "Hold at", the buttons 80 · 85 · 90 · 95 · Off (the chosen one is filled grey; none is chosen when Hold is Off; there is no 100 button, "Off" means 100). Under it two buttons side by side: "Fill up once" (becomes "Stop filling" and filled while a fill-up runs) and "Full by…" (becomes "Full by 07:00", "Full by tomorrow 07:00" or "Full by Thu 07:00" while a full-by moment counts, whether one-off or from the week plan). Both are greyed (45 % opacity, disabled) while Hold is Off. Pressing "Full by…" opens a small editor: "−" and "+" move the time in steps of 15 minutes (wrapping at midnight), starting at 07:00 or at the current full-by time; buttons Cancel, "Remove" (only when a full-by moment exists and it is a one-off time) or "Skip this one" (only when the moment that counts comes from the week plan) and Save (filled). If the Mac refused a level, one amber line under the buttons says why (`limitTrouble`).
    - If it has none: a crossed lock and "This Mac has no charge limit to hold a level (it needs macOS 26.4 or later)."
 6. **Four tiles** (two by two; hover text on each):
    - **Health** (pink): "92 %", label "Health", detail "312 of 1,000 rounds". Source: section 8. Hover: the health sentence plus the forecast sentence.
@@ -158,7 +158,7 @@ The rule:
 - **Not plugged in**: Charger = 0. Mac = `macUses`, or, if not said, max(0, −battery).
 - The battery "rests" when it is under 1 W either way.
 
-Drawing: plugged in, a Charger box (blue) on the left, two streams, and on the right a Mac box (purple) above a Battery box (green). The Battery box says "resting" when it rests, otherwise "+52 W" or "−18 W"; its symbol shows a bolt only when more than 1 W goes in. Not plugged in: a Battery box (shows "−17 W") on the left, one stream, a Mac box on the right. Stream width = watts ÷ 8, at least 2.5 and at most 12 points, and none under 0.5 W. Only a flow into the battery is drawn as a stream to the Battery box (a battery that is emptying while plugged in shows its minus figure but no stream).
+Drawing: plugged in, a Charger box (blue) on the left, two streams, and on the right a Mac box above a Battery box, both pale blue (`Part.chargerSoft`, 0.5.1; purple and green before), and the streams pale blue too. The Battery box says "resting" when it rests, otherwise "+52 W" or "−18 W"; its symbol shows a bolt only when more than 1 W goes in. Not plugged in: a Battery box (shows "−17 W") on the left, one stream, a Mac box on the right. Stream width = watts ÷ 8, at least 2.5 and at most 12 points, and none under 0.5 W. Only a flow into the battery is drawn as a stream to the Battery box (a battery that is emptying while plugged in shows its minus figure but no stream).
 
 Each reading kept for the graphs stores these worked-out figures (rounded to 0.1 W).
 
@@ -257,7 +257,7 @@ A set that met trouble (the Mac did not take the level, or still says another on
 
 ### 6.7 Truth run (0.2)
 
-One full round now and then, so the battery's own count of what it holds stays honest (`TruthRun`, `Steering.truth`). Coral, like the rest of "Your level".
+One full round now and then, so the battery's own count of what it holds stays honest (`TruthRun`, `Steering.truth`). Grey, like the rest of "Your level".
 
 **Four stages**, each with a number and a title:
 1. `fill` "Charge to 100 %" — done when the reading says full or the level is 100 % or more.
@@ -275,7 +275,7 @@ One full round now and then, so the battery's own count of what it holds stays h
 
 **Result.** At the finish the app keeps `truthLast` = the time, the health in per cent when it started (`healthBefore`) and the health at the end. Settings shows "Last one: <day>" and "Health 90 % before, 91 % after."; the notice says the same.
 
-**The panel.** While a run is on, the level card shows the row (arrow icon, coral): "Truth run, step N of 4", four capsules 22 × 5 points (a step done or now at full colour, the others at 25 %), the stage title, and a "Stop" button. The coach line on top says what to do: step 1 "charging to 100 %." or "plug in and charge to 100 %."; step 2 "full. Stay plugged in until <time>."; step 3 "unplug now and use the Mac on battery down to 10 %." or "… (now 54 %)."; step 4 "charging to 100 % again." or "plug in now and charge to 100 %.". The tone is "note" when the Mac is not where the step needs it (step 1 or 4 unplugged, step 3 plugged), else "fine".
+**The panel.** While a run is on, the level card shows the row (arrow icon, grey): "Truth run, step N of 4", four capsules 22 × 5 points (a step done or now at full colour, the others at 25 %), the stage title, and a "Stop" button. The coach line on top says what to do: step 1 "charging to 100 %." or "plug in and charge to 100 %."; step 2 "full. Stay plugged in until <time>."; step 3 "unplug now and use the Mac on battery down to 10 %." or "… (now 54 %)."; step 4 "charging to 100 % again." or "plug in now and charge to 100 %.". The tone is "note" when the Mac is not where the step needs it (step 1 or 4 unplugged, step 3 plugged), else "fine".
 
 **Notices.** "Truth run needs you" (section 14): at the start of step 3 ("unplug now", or "keep using the Mac on battery" when it is already unplugged), at the start of step 4, when the run is done, and when it is given up after a week. Step 1 moves on only at 100 % while plugged in, so the hour of rest is never skipped. The diary writes every step and the finish.
 
@@ -390,7 +390,7 @@ Opened by "Graphs and week" or the right-click menu "Graphs…". Window "Graphs 
 **Span.** Three slate buttons: "1 hour", "1 day" (default), "1 week" (the chosen one filled). They set the time the three graphs cover, ending now.
 
 **Three graphs on one time axis**, each with a scale at the left, a grid at the time marks and a legend:
-- **Level** (green): 0 to 100 %. While the Mac's limit is set below 100, a dashed coral line marks it, legend "Your level 80 %". It is the level you set (`steering.level`), not the Mac's current limit, so it stays also during a fill-up (when the Mac's own limit is 100); it is missing only while Hold is off or this Mac has no limit.
+- **Level** (green): 0 to 100 %. While the Mac's limit is set below 100, a dashed grey line marks it, legend "Your level 80 %". It is the level you set (`steering.level`), not the Mac's current limit, so it stays also during a fill-up (when the Mac's own limit is 100); it is missing only while Hold is off or this Mac has no limit.
 - **Power** (blue): three lines — Charger in (blue), Mac's use (purple), Battery in (+) and out (−) (green) — and a grey zero line. Scale: bottom = the lowest value × 1.1 but never above 0; top = the highest value × 1.1 but never under 20 W.
 - **Temperature** (copper): scale from min(15°, lowest − 2) to max(40°, highest + 2), with dashed amber line at 30° ("Warm from 30°") and dashed red line at 35° ("Hot from 35°").
 
@@ -527,7 +527,7 @@ One window "Settings" (520 points wide) with three tabs: **Settings**, **How it 
 | | Heat guard (switch; "Pauses a fill-up while the battery is 35° or warmer and carries on under 33°.") | on |
 | | (no limit on this Mac: the Hold switch and levels are replaced by a line saying so) | |
 | Full by, week plan | one row per weekday: "Full by 07:00" or "Off", "Change" opens the editor (−15 min, time, +15 min, Cancel, Remove, Save) | all Off |
-| Truth run (coral, after the week plan) | what it is; "Last one: none yet" or the day with "Health 90 % before, 91 % after."; "On now: step 3 of 4, …" or "A truth run is due."; Start now / Stop | — |
+| Truth run (grey, after the week plan) | what it is; "Last one: none yet" or the day with "Health 90 % before, 91 % after."; "On now: step 3 of 4, …" or "A truth run is due."; Start now / Stop | — |
 | Notices | seven switches: Battery low · Your level is reached · Charging has stopped · Charger too weak · Battery hot · Truth run needs you · Another battery is low | all on |
 | With the small helper (was "Low Power Mode by itself"; shield-tick icon) | Low Power Mode by itself, switch ("Switch Low Power Mode on at 20 % on battery, and off again at the plug.") | off |
 | | Charger light tells your level, switch ("The light on the MagSafe cable: amber while filling, green once your level is reached. Unplugged, or with this off, the Mac decides again.") | on |
@@ -548,7 +548,9 @@ Each part of the app has one colour, in the whole app. No teal anywhere.
 | Blue | the charger only |
 | Purple | what the Mac uses (and the hungriest app) |
 | Green | the battery, and "all fine" (also the Low Power Mode row and the "Lowest level" and "Highest level" figures) |
-| Coral | your level: hold, fill up once, full by |
+| Grey | your level: hold, fill up once, full by (coral until 0.5) |
+| Pale blue | the Mac and Battery boxes and streams in the power river |
+| Green / yellow / red | the level panel: above 40 %, 20–40 %, under 20 % |
 | Pink | health |
 | Copper | temperature (and the heat guard switch) |
 | Olive | the cells |
@@ -561,7 +563,7 @@ Each colour has a full tone (behind white words and icons), a darker tone for wo
 
 **Signs in the menu bar mark:** filling green = above 40 %; yellow = 20 to 40 %; red = under 20 %; bolt inside = really charging, glows slowly on and off; plug inside = at the plug and not charging. Guide picture `guide-mark` shows holding, charging, on battery (34 %, sample changed from 46 % in 0.3) and low.
 
-**Signs of 0.2:** the truth run row in the panel shows four small bars (22 × 5 points, coral): a bar at full colour = that step is done or is the one now, a pale bar (25 %) = a step still to come. The charger cable light: amber = the Mac is filling, green = your level is reached. In "Signs in this app" they are "Truth run steps", "Amber cable light" and "Green cable light".
+**Signs of 0.2:** the truth run row in the panel shows four small bars (22 × 5 points, grey): a bar at full colour = that step is done or is the one now, a pale bar (25 %) = a step still to come. The charger cable light: amber = the Mac is filling, green = your level is reached. In "Signs in this app" they are "Truth run steps", "Amber cable light" and "Green cable light".
 
 **Signs in the panel:** a tick-seal on the coach line = fine; a lightbulb = a note; a triangle = harmful; a filled button = chosen or main; a pale button = other; "Today 41 to 80 %" = lowest and highest level today; the amber value of an other battery = 15 % or lower; "resting" on the Battery box = under 1 W either way; "+" and "−" before watts = into / out of the battery.
 
