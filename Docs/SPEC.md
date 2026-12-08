@@ -1,4 +1,4 @@
-# AMS Battery Manager 0.1 (build 1) — written specification
+# AMS Battery Manager 0.2 (build 2) — written specification
 
 Status: first version, 8 December 2026. Every figure below is taken from the code (file names are given where it helps a later reader check). All example values are invented. The in-app guide ("How it works") is deliberately short; this document is the place for every detail.
 
@@ -16,7 +16,7 @@ AMS Battery Manager is a small Mac menu bar app (no Dock icon, no main window) t
 4. Keeps readings and shows them as graphs, a week in figures and a health history with a forecast.
 5. Sends notices and (with a small helper) switches Low Power Mode by itself.
 
-It runs on macOS 15 or later (deployment target in `project.yml`). Holding a level needs a Mac whose own charge limit answers (see section 7). Version 0.1, build 1. Bundle id `com.schabbauer.AMSBatteryManager`. The app is signed with an Apple Development certificate, not sandboxed, hardened runtime off.
+It runs on macOS 15 or later (deployment target in `project.yml`). Holding a level needs a Mac whose own charge limit answers (see section 7). Version 0.2, build 2. Bundle id `com.schabbauer.AMSBatteryManager`. The app is signed with an Apple Development certificate, not sandboxed, hardened runtime off.
 
 Code layout: `Core/` (Swift package `BatteryCore`: every rule, with tests) · `App/Sources/` (screens and the parts that touch the Mac) · `App/Resources/Guide/` (the pictures of "How it works") · `Shared/HelperProtocol.swift` (what app and helper agree on) · `Helper/main.swift` (the helper) · `Tools/install.sh` (puts a Release build into `~/Applications`) · `Tools/make-guide-pictures.py` (makes the guide pictures, section 18). The helper's start order is not a file in the app or the repository; the app writes it from fixed text (section 16).
 
@@ -73,7 +73,7 @@ If the panel is open, a right click closes it first.
 
 Width 316 points; grows and shrinks with its content. From top to bottom (when the Mac has a battery to read; otherwise only the header, the coach line "This Mac has no battery to read." and the footer are shown):
 
-1. **Header**: the app tile, "AMS Battery Manager", the version number (0.1).
+1. **Header**: the app tile, "AMS Battery Manager", the version number (0.2).
 2. **Coach line**: one line of advice with a symbol (tick-seal = fine, green; lightbulb = note, amber; triangle = harmful, red). Rules in section 3.1.
 3. **Power river**: section 4.
 4. **Level row**: the level in large digits (green), the time-left words next to it (empty when there is no answer), and on the right "Today 41 to 80 %" — the lowest and highest level today as the battery itself remembers them (`DailyMinSoc`, `DailyMaxSoc`); hidden when the Mac does not report them.
@@ -118,6 +118,15 @@ While the panel is open the app reads every 2 seconds (the river is live); close
 Before the first reading the line says "Reading the battery…".
 
 ---
+
+
+### 3.1 Panel additions in 0.2
+
+- **Moving river.** While the panel is open (`panelOpen`) and Reduce motion is off, each stream carries short white dashes (dash 3, gap 11, width 45 % of the stream, at least 1.2 pt) moving left to right at 18 + 0.9 × watts points per second (watts capped at 100), drawn at most 30 times a second. The plug symbol in the Charger box wiggles (every 2 s) while the charger gives 0.5 W or more. Closed panel: everything stands still.
+- **Level battery.** The level figure (26 pt bold rounded, green) sits inside a battery outline (green, 2.5 pt) with a nub; a pale green fill inside is as wide as the level; a bolt follows the figure while charging. Time left and "Today low to high %" stand on two lines to its right.
+- **Click to explain.** "Today … %", the four tiles and the Hungriest app row are buttons with a small `info.circle` (filled while open). A click opens one box (one at a time) in that part's colour: under the level row (today), under the tiles, or under the rows (apps); title, one-sentence lines, "Close"; the same click again closes it. Today = lowest/highest since midnight, kind range 20 %–your level. Health = what % and rounds mean, health words and forecast, what helps. Temperature by level (fine < 30°; warm 30–35°: normal, hard surface, out of the sun; hot ≥ 35°: give it air, close a heavy app, a fill pauses). Cells = count, even, what to do if one stays behind. Charger by verdict (too weak: the Mac's own or a stronger charger, straight into the Mac, close a heavy app; small; fine; not plugged in). Apps = what it is, looked at every 20 s while open, the Mac's energy figure, the three hungriest apps (`Hungriest.top`: summed by app, at least 2, most first) and "Open Activity Monitor".
+- **Temperature tile** detail: "Fine", "Warm, still fine", "Hot, give it air".
+- **Cells tile**: one outlined white bar per cell instead of the symbol, filled to (volts − 3.0) / 1.35 (at least 8 %).
 
 ## 4. The power river
 
@@ -229,6 +238,53 @@ A set that met trouble (the Mac did not take the level, or still says another on
 **After the app was closed.** The remembered level is read back from the preferences, so a change made in System Settings while the app was closed is adopted at the next start (when the app is then simply holding), not overwritten.
 
 **Quitting during a fill-up.** A fill to 100 % needs the app to end it, so quitting during "Fill up once" or "Full by, filling" puts the Mac's limit back to your level (the fill carries on when the app is opened again, because the fill is still on record). Quitting at any other time leaves the limit as it is.
+
+### 6.7 Truth run (0.2)
+
+One full round now and then, so the battery's own count of what it holds stays honest (`TruthRun`, `Steering.truth`). Coral, like the rest of "Your level".
+
+**Four stages**, each with a number and a title:
+1. `fill` "Charge to 100 %" — done when the reading says full or the level is 100 % or more.
+2. `rest` "Stay plugged in for an hour" — done after 3600 seconds, or at once if the charger is pulled early (the next step then begins anyway).
+3. `drain` "Use it on battery down to 10 %" — done when the level is 10 % or lower.
+4. `refill` "Charge to 100 % again" — done when the battery is at the top **and** the Mac is plugged in. The run then ends and counts as finished.
+
+**Charge limit.** While a run is on it comes before everything else (also before Fill up once, Full by and Hold): the decision is a limit of 100 and the phase "truth run, step N of 4". Starting a run clears a Fill up once that was on. When the run ends (finished, given up or stopped) the normal rules apply again and your level counts again. The run works even when Hold my level is off.
+
+**Heat.** If Heat guard is on, in stages 1 and 4 a battery at 35° or more (`Heat.hotFrom`) pauses the fill (phase "heat pause", limit back to your level, at most 95); it carries on under 33° (`Heat.cooledBelow`). The stage itself does not change meanwhile. Stages 2 and 3 are never paused for heat.
+
+**Due rule** (`TruthRun.due`): never done → due 14 days after the app first ran (`firstSeen`, set at the first reading, kept in the plan); done before → due 90 days after the last finish. It is "due" only while no run is on. When due, the coach line adds "A truth run is due: start it under Your level." (while holding), the panel's level card shows the row "A truth run is due" with a filled Start button, and Settings shows "A truth run is due." Nothing starts by itself.
+
+**Giving up.** A run not finished 7 days after it started (`givesUp`) is dropped at the next reading: no result is kept, the diary says "Truth run given up after a week". Stop (panel or Settings) ends it at once with the diary line "Truth run stopped by hand"; no result is kept either.
+
+**Result.** At the finish the app keeps `truthLast` = the time, the health in per cent when it started (`healthBefore`) and the health at the end. Settings shows "Last one: <day>" and "Health 90 % before, 91 % after."; the notice says the same.
+
+**The panel.** While a run is on, the level card shows the row (arrow icon, coral): "Truth run, step N of 4", four capsules 22 × 5 points (a step done or now at full colour, the others at 25 %), the stage title, and a "Stop" button. The coach line on top says what to do: step 1 "charging to 100 %." or "plug in and charge to 100 %."; step 2 "full. Stay plugged in until <time>."; step 3 "unplug now and use the Mac on battery down to 10 %." or "… (now 54 %)."; step 4 "charging to 100 % again." or "plug in now and charge to 100 %.". The tone is "note" when the Mac is not where the step needs it (step 1 or 4 unplugged, step 3 plugged), else "fine".
+
+**Notices.** "Truth run needs you" (section 14): at the start of step 3 ("unplug now", or "keep using the Mac on battery" when it is already unplugged), at the start of step 4, when the run is done, and when it is given up after a week. Step 1 moves on only at 100 % while plugged in, so the hour of rest is never skipped. The diary writes every step and the finish.
+
+**Quit.** A truth run counts as a fill that needs the app to end it. On Quit (while Hold is on and the Mac's limit is not at your level) the app puts the charge limit back to your level and the diary says so; the run itself is kept and carries on when the app is opened again. If it was not finished within 7 days it is then given up.
+
+**Check flags.** `--sample truthRun` (step 3 of 4, 3 hours in) and `--sample truthDue` (last run 120 days ago) show the two panel looks.
+
+### 6.8 Charger light (0.2)
+
+The light on the MagSafe cable tells your level. It uses the Mac's own controller (SMC) key `ACLC`; reading works for any app (`ChargerLight.readNow`, `Shared/SMC.swift`), writing needs the helper, version 2 (section 16).
+
+**Codes** (a one-byte value): **0** the Mac decides, **1** off, **3** green, **4** amber. Only these four are in the helper's whitelist; the app itself sends 0, 3 and 4 (code 1 is allowed but unused).
+
+**What the app wants** (`ChargerLight.code`), at every reading:
+- not plugged in → 0;
+- plugged and the battery hot (35° or more) → 4;
+- plugged and your level reached → 3. "Reached" = the Mac is holding your level, or the battery is full, or plugged and not charging at your level or within the slack under the limit;
+- plugged and charging → 4;
+- anything else (plugged, not charging, not at your level) → 0.
+
+**When it sends** (`keepLight`): only while the switch is on, the helper is added and is version 2 (not "an older one"), no send is under way, and the retry time has passed. It sends only when the wanted code differs from the one last sent. A new plug-in forgets the code last sent, so it is sent again (the Mac may have changed the light itself on the plug-in). If the helper answers failure, nothing is remembered and the next try is after 5 minutes (300 seconds). Each send is written to the diary ("Charger light 4: set").
+
+**Giving it back.** Code 0 is sent, and the Mac decides again: when the switch is turned off (if the last code sent was not 0), when you unplug (the wanted code is then 0), and on Quit (the app waits up to 2 seconds for the helper's answer; sent only when the last code sent was not 0). The switch turned on again forgets the last code and sends at once. If the app is stopped without Quit (a crash), the light stays as last set until the Mac changes it on the next plug-in or the app runs again.
+
+**Switch.** Settings › With the small helper › "Charger light tells your level", **on by default** (setting `chargerLight`). With the helper missing or old it does nothing; every other feature works.
 
 ---
 
@@ -362,7 +418,7 @@ Quitting writes the readings and leaves the charge limit as it is, except during
 
 ## 14. Notices
 
-Delivered as macOS notifications (banner and sound, shown even while the panel or Settings is in front), each with its own switch in Settings (all six on by default). The Mac is asked once whether the app may send notices (at the first start with at least one kind on, or when a switch is turned on). Each notice is also written to the diary. A kind that is switched off still counts as "told" internally, so switching it on later does not announce an old event.
+Delivered as macOS notifications (banner and sound, shown even while the panel or Settings is in front), each with its own switch in Settings (all seven on by default). The Mac is asked once whether the app may send notices (at the first start with at least one kind on, or when a switch is turned on). Each notice is also written to the diary. A kind that is switched off still counts as "told" internally, so switching it on later does not announce an old event.
 
 Memory (`NoticeMemory`) makes each notice come once. A new plug-in or unplug resets the "once" for "reached", "weak charger" and "stopped" (and "low" on plug-in).
 
@@ -373,6 +429,7 @@ Memory (`NoticeMemory`) makes each notice come once. A new plug-in or unplug res
 | Stopped | "Charging has stopped" — "Plugged in, but not charging, at 55 %." (adds " The battery is hot; the Mac waits for it to cool." when hot) | Plugged in, not charging, not full, not holding, charger not "too weak", and the level is under (the smaller of your limit and 80) − 7, that is under 73 % for every level from 80 up; and this has lasted 180 seconds without a break. (With no limit the Mac's own optimised charging may wait at 80 % on purpose, so only a stop under 73 % counts.) | Once per plug-in. |
 | Charger too weak | "Charger too weak" — "This charger (45 W) gives less than the Mac uses. The battery is emptying." | The charger check says "too weak". | Once per plug-in. |
 | Hot | "Battery hot" — "The battery has been at 36° for five minutes. Give the Mac air" + ", or unplug for a while." when charging | 35° or more continuously for 300 seconds. | Then not again for 6 hours. |
+| Truth run needs you | "Truth run needs you" (kind `.truthStep`) — "Step 3 of 4: unplug now and use the Mac on battery down to 10 %." · "Step 4 of 4: plug in now and charge to 100 % again." · "Truth run done. Health 90 % before, 91 % now. Your level counts again." | When the run moves to step 3 (already unplugged: "Step 3 of 4: keep using the Mac on battery down to 10 %."), to step 4, when it finishes, and when it is given up after a week ("Truth run given up: not finished within a week. Your level counts again; start a new one whenever you like."). Not for steps 1 and 2, a start or a stop. Collected in the same tick the step changed. | Once per event. Settings words: "During a truth run: when to unplug, when to plug in again, and when it is done." |
 | Another battery is low | "Another battery is low" — "AirPods Pro: L 12 · R 10 · Case 64." | An other battery at 15 % or lower. | Again only after 20 hours; the memory is cleared when it is back at 30 % or more. |
 
 Settings words next to the switches: Low "When the battery falls to 20 % and the Mac is not plugged in."; Reached "When the Mac has charged to your level and holds it."; Stopped "When the Mac is plugged in but stops charging well below your level."; Charger too weak "When the charger gives less than the Mac uses."; Hot "When the battery has been at 35° or more for five minutes."; Other "When headphones, a keyboard or a mouse fall to 15 %."
@@ -396,18 +453,19 @@ What the app switched is remembered (written to its settings) **only after the h
 
 ## 16. The helper
 
-A small separate program that runs with the Mac's deepest rights, so it does as little as possible. It exists for two jobs: Low Power Mode (section 15) and waking the Mac for a full-by fill (section 6.4).
+A small separate program that runs with the Mac's deepest rights, so it does as little as possible. It exists for three jobs: Low Power Mode (section 15), waking the Mac for a full-by fill (section 6.4) and the charger light (section 16.1).
 
 **What it can do — only what `HelperProtocol` lists:**
-1. `version` — its own version ("1"). The app asks it at start; a different answer means an older helper (section 18).
+1. `version` — its own version ("2"). The app asks it at start; a different answer means an older helper (section 18).
 2. `setLowPowerOnBattery(on)` — first reads `pmset -g custom` to find which word the Mac itself lists in the "Battery Power:" block (`lowpowermode`, or `powermode` on Macs that list that word, with 0 normal, 1 low, 2 high), then runs `/usr/bin/pmset -b <word> 1` or `0`. It **believes the change only when the Mac lists the new state** afterwards (`pmset -g custom` again); otherwise it answers failure. On a Mac that lists `powermode`, switching off when the state is not Low (that is, High Power or normal) changes nothing and answers success: **High Power is never touched**.
 3. `lowPowerOnBattery` — reads `pmset -g custom` and finds the "lowpowermode" line (or the "powermode" line) in the "Battery Power:" block.
 4. `scheduleWake(date)` — `pmset schedule wake "MM/dd/yy HH:mm:ss"` in the Mac's local time, only between 1 minute and 8 days ahead. It remembers the one wake it made (in `wake.txt`) and cancels that earlier one first, so only one exists.
 5. `cancelWake` — `pmset schedule cancel wake "<the remembered time>"`. Wakes made by anything else are never touched.
+6. `setChargerLight(code)` — version 2. Writes one byte to the SMC key `ACLC`, only if the code is in the whitelist `HelperInfo.lightCodes` = 0, 1, 3, 4 (section 16.1). Any other code is refused ("that light code is not allowed"); a Mac without the key answers "this Mac has no charger light key". It reads the key back and answers success only if the Mac holds the code.
 
 No text from the app ever reaches a command: the commands are fixed, the only variable parts are a 0 or 1 and a date the helper formats itself and checks against a strict pattern. `pmset` runs without a shell, with a fixed environment, and is stopped after 10 seconds. The app uses the helper for turning Low Power Mode on or off and for scheduling or cancelling the wake. (Reading Low Power Mode is in the protocol but the app does not call it; the helper's version is asked at start.)
 
-**How it is added.** Settings › "Low Power Mode by itself" › "Allow…". The Mac asks for the Mac password once in its own dialog ("AMS Battery Manager wants to add its small helper, so it can switch Low Power Mode by itself and wake the Mac for Full by."), naming both jobs; the app never sees the password. One administrator script then runs, in order: make `/Library/PrivilegedHelperTools` (root, 755) · make a fresh folder in it with a random name, which only the administrator can touch · copy the helper from the app into that folder (root, 755) · **check that copy** with `codesign` against the helper's requirement (if it fails the folder is deleted and nothing else happens), so it cannot be swapped between the check and the copy · stop an older helper · **move** the checked copy to `/Library/PrivilegedHelperTools/com.schabbauer.AMSBatteryManager.helper` · write the start order to `/Library/LaunchDaemons/com.schabbauer.AMSBatteryManager.helper.plist` (root, 644) · tell the Mac to start it whenever the app asks. **The start order is written from fixed text in the code** (`HelperInstaller.orderText`) and never copied from a file inside the app: the plist file is no longer in the app bundle or in the repository, because any program could change a file inside the app before the password is typed. The start order lists the label, the helper's path, a Mach service of the same name, the app as associated bundle, and no run-at-load: the helper starts when the app connects. The same steps update it later. Cancel in the dialog changes nothing. `--helper-script` prints exactly what would run.
+**How it is added.** Settings › "With the small helper" › "Allow…" (a helper of version 1 shows "Helper: an older one" with "Update helper…"; the same password dialog and steps). The Mac asks for the Mac password once in its own dialog ("AMS Battery Manager wants to add its small helper, so it can switch Low Power Mode by itself and wake the Mac for Full by."), naming both jobs; the app never sees the password. One administrator script then runs, in order: make `/Library/PrivilegedHelperTools` (root, 755) · make a fresh folder in it with a random name, which only the administrator can touch · copy the helper from the app into that folder (root, 755) · **check that copy** with `codesign` against the helper's requirement (if it fails the folder is deleted and nothing else happens), so it cannot be swapped between the check and the copy · stop an older helper · **move** the checked copy to `/Library/PrivilegedHelperTools/com.schabbauer.AMSBatteryManager.helper` · write the start order to `/Library/LaunchDaemons/com.schabbauer.AMSBatteryManager.helper.plist` (root, 644) · tell the Mac to start it whenever the app asks. **The start order is written from fixed text in the code** (`HelperInstaller.orderText`) and never copied from a file inside the app: the plist file is no longer in the app bundle or in the repository, because any program could change a file inside the app before the password is typed. The start order lists the label, the helper's path, a Mach service of the same name, the app as associated bundle, and no run-at-load: the helper starts when the app connects. The same steps update it later. Cancel in the dialog changes nothing. `--helper-script` prints exactly what would run.
 
 **How it checks who calls it.** Both ends check the other with the Mac's own code-signing check:
 - The helper only accepts a caller whose signature says: identifier `com.schabbauer.AMSBatteryManager`, anchored in Apple's certificate chain, with the maker's team id in the certificate. Every other caller is turned away by the Mac before it can speak.
@@ -418,9 +476,13 @@ No text from the app ever reaches a command: the commands are fixed, the only va
 
 **Helper log**: every action is written to `/Library/Logs/AMS Battery Manager/helper.log`, newest 300 lines.
 
-**While not added**: Low Power Mode by itself and the wake do nothing; every other feature works. The app shows "Helper: not added" with "Allow…", and the line "The Mac asks for your Mac password once. The helper can only switch Low Power Mode and wake the Mac for "Full by"."
+**While not added**: Low Power Mode by itself and the wake do nothing; every other feature works. The app shows "Helper: not added" with "Allow…", and the line "The Mac asks for your Mac password once. The helper can only switch Low Power Mode, wake the Mac for "Full by" and set the charger light."
 
 **Wake rule** (`keepWake`): while the phase is "full by, waiting" and the start time is more than 90 seconds away, and no wake near it (within 120 seconds) was scheduled yet, schedule a wake at start + 10 seconds. When the phase is no longer "waiting", cancel the wake.
+
+### 16.1 Helper version 2 and the charger light
+
+The helper's version is "2" (it was "1" in 0.1). The app asks it at start; a different answer shows "Helper: an older one" with "Update helper…" in Settings, and the charger light waits until it is updated (Low Power Mode and the wake keep working with the older helper). The update is one password dialog, the same steps as adding. In the helper, `ChargerLightWriter.set(code)` accepts only the codes in `HelperInfo.lightCodes` (0, 1, 3, 4), needs the key `ACLC` to exist on this Mac, writes one byte, reads it back and answers success only if the Mac holds it. Every call is written to the helper log (done, failed, or refused with the reason). Nothing from the app reaches the SMC except the whitelisted code.
 
 ---
 
@@ -439,7 +501,7 @@ No text from the app ever reaches a command: the commands are fixed, the only va
 
 ## 18. Settings
 
-One window "Settings" (520 points wide) with three tabs: **Settings**, **How it works**, **What's new**. Switches act at once; "Done" (and Escape) only closes the window. The footer shows "AMS Battery Manager 0.1 (1)". Cards, top to bottom, with defaults:
+One window "Settings" (520 points wide) with three tabs: **Settings**, **How it works**, **What's new**. Switches act at once; "Done" (and Escape) only closes the window. The footer shows "AMS Battery Manager 0.2 (2)". Cards, top to bottom, with defaults:
 
 | Card | Control | Default |
 |---|---|---|
@@ -449,13 +511,15 @@ One window "Settings" (520 points wide) with three tabs: **Settings**, **How it 
 | | Heat guard (switch; "Pauses a fill-up while the battery is 35° or warmer and carries on under 33°.") | on |
 | | (no limit on this Mac: the Hold switch and levels are replaced by a line saying so) | |
 | Full by, week plan | one row per weekday: "Full by 07:00" or "Off", "Change" opens the editor (−15 min, time, +15 min, Cancel, Remove, Save) | all Off |
-| Notices | six switches: Battery low · Your level is reached · Charging has stopped · Charger too weak · Battery hot · Another battery is low | all on |
-| Low Power Mode by itself | switch ("Switch Low Power Mode on at 20 % on battery, and off again at the plug.") | off |
+| Truth run (coral, after the week plan) | what it is; "Last one: none yet" or the day with "Health 90 % before, 91 % after."; "On now: step 3 of 4, …" or "A truth run is due."; Start now / Stop | — |
+| Notices | seven switches: Battery low · Your level is reached · Charging has stopped · Charger too weak · Battery hot · Truth run needs you · Another battery is low | all on |
+| With the small helper (was "Low Power Mode by itself"; shield-tick icon) | Low Power Mode by itself, switch ("Switch Low Power Mode on at 20 % on battery, and off again at the plug.") | off |
+| | Charger light tells your level, switch ("The light on the MagSafe cable: amber while filling, green once your level is reached. Unplugged, or with this off, the Mac decides again.") | on |
 | | Helper: added / an older one / not added, with "Remove helper" and, for an older one, "Update helper…" (same password dialog and steps as "Allow…"), or "Allow…" | not added |
 | Small graph in the panel | Level · Into the battery · From the charger · The Mac uses · Temperature | Level |
 | Health history | a line saying where it is kept (this Mac, and once a day iCloud Drive) | — |
 
-**How it works** has twelve parts, 11 of them with a picture (all but the right-click menu), each a picture of the real screen (day and night, invented values) and a few one-sentence lines (numbered circles on the panel's picture). The pictures are made by `Tools/make-guide-pictures.py` from the app's own `--snapshots` pictures and kept in `App/Resources/Guide/` (`guide-<name>-day.png` and `-night.png`). The parts are: the mark · the panel · your level · heat guard · health, cells and temperature · charger check and hungriest app · graphs and week · notices · Low Power Mode by itself · other batteries · the right-click menu · Settings; then the card "Signs in this app" (section 19). The parts "The panel" and "Graphs and week" are slate, and so are the numbered circles in the pictures (blue means only the charger). A click on a picture shows it bigger. **What's new** lists every version, newest first (0.1, 8 December 2026).
+**How it works** has fourteen parts, 13 of them with a picture (all but the right-click menu; the new truth run part names `guide-truthRun` and the charger light part reuses `guide-lowpower`; a missing picture shows nothing), each a picture of the real screen (day and night, invented values) and a few one-sentence lines (numbered circles on the panel's picture). The pictures are made by `Tools/make-guide-pictures.py` from the app's own `--snapshots` pictures and kept in `App/Resources/Guide/` (`guide-<name>-day.png` and `-night.png`). The parts are: the mark · the panel · your level · heat guard · health, cells and temperature · charger check and hungriest app · graphs and week · notices · truth run · Low Power Mode by itself · charger light · other batteries · the right-click menu · Settings; then the card "Signs in this app" (section 19). The parts "The panel" and "Graphs and week" are slate, and so are the numbered circles in the pictures (blue means only the charger). A click on a picture shows it bigger. **What's new** lists every version, newest first (0.2 and 0.1, both 8 December 2026).
 
 ---
 
@@ -480,6 +544,8 @@ Each part of the app has one colour, in the whole app. No teal anywhere.
 Each colour has a full tone (behind white words and icons), a darker tone for words by day and a lighter one by night, and a pale background (14 % by day, 22 % by night).
 
 **Signs in the menu bar mark:** plain (black by day, white by night) = nothing needs you; bolt inside = charging; plug inside = at the plug and not charging; green = the Mac holds your level; amber = the battery is low (20 % or lower, unplugged) or hot (35° or more).
+
+**Signs of 0.2:** the truth run row in the panel shows four small bars (22 × 5 points, coral): a bar at full colour = that step is done or is the one now, a pale bar (25 %) = a step still to come. The charger cable light: amber = the Mac is filling, green = your level is reached. In "Signs in this app" they are "Truth run steps", "Amber cable light" and "Green cable light".
 
 **Signs in the panel:** a tick-seal on the coach line = fine; a lightbulb = a note; a triangle = harmful; a filled button = chosen or main; a pale button = other; "Today 41 to 80 %" = lowest and highest level today; the amber value of an other battery = 15 % or lower; "resting" on the Battery box = under 1 W either way; "+" and "−" before watts = into / out of the battery.
 

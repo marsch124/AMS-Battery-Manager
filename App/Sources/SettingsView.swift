@@ -153,6 +153,7 @@ struct SettingsView: View {
             generalCard
             levelCard
             weekCard
+            truthCard
             noticesCard
             lowPowerCard
             graphCard
@@ -207,6 +208,38 @@ struct SettingsView: View {
     private var weekdays: [Int] {
         let first = Calendar.current.firstWeekday
         return (0..<7).map { (first - 1 + $0) % 7 + 1 }
+    }
+
+    /// The truth run: what it is, the last one, and Start or Stop.
+    private var truthCard: some View {
+        let part = Part.level
+        return card(part, "arrow.trianglehead.2.clockwise.rotate.90", "Truth run", id: "cardTruth") {
+            line("One full round, so the battery\u{2019}s own count of what it holds stays honest: charge to 100 %, stay plugged in for an hour, use the Mac on battery down to \(TruthRun.lowEnd) %, then charge to 100 % again. About a day; every three months is enough.")
+            HStack(spacing: 7) {
+                Badge(symbol: "checkmark.seal.fill", part: part, size: 26)
+                VStack(alignment: .leading, spacing: 1) {
+                    if let last = model.steering.truthLast {
+                        Text("Last one: \(Clock.dayWords(last.at, now: model.now))").font(.callout.weight(.medium))
+                        line("Health \(last.before) % before, \(last.after) % after.")
+                    } else {
+                        Text("Last one: none yet").font(.callout.weight(.medium))
+                    }
+                    if let run = model.steering.truth {
+                        line("On now: step \(run.stage.number) of 4, \(run.stage.title.lowercased()).")
+                    } else if model.truthDue {
+                        line("A truth run is due.")
+                    }
+                }
+                Spacer(minLength: 6)
+                if model.steering.truth != nil {
+                    WordButton(title: "Stop", symbol: "stop.fill", part: part, filled: false, id: "truthStopSettings") { model.stopTruthRun() }
+                        .frame(width: 110)
+                } else {
+                    WordButton(title: "Start now", symbol: "play.fill", part: part, filled: true, id: "truthStartSettings") { model.startTruthRun() }
+                        .frame(width: 110)
+                }
+            }
+        }
     }
 
     private var weekCard: some View {
@@ -288,6 +321,7 @@ struct SettingsView: View {
         case .weakCharger: return "powerplug.fill"
         case .hot: return "thermometer.high"
         case .otherLow: return "headphones"
+        case .truthStep: return "arrow.trianglehead.2.clockwise.rotate.90"
         }
     }
 
@@ -304,10 +338,13 @@ struct SettingsView: View {
 
     private var lowPowerCard: some View {
         let part = Part.battery
-        return card(part, "leaf.fill", "Low Power Mode by itself", id: "cardLowPower") {
+        return card(part, "checkmark.shield.fill", "With the small helper", id: "cardLowPower") {
             switchRow(part, "leaf.fill", "Low Power Mode by itself",
                       "Switch Low Power Mode on at \(LowPowerRule.level) % on battery, and off again at the plug.",
                       isOn: $model.autoLowPower, id: "autoLowPowerToggle")
+            switchRow(part, "light.beacon.max.fill", "Charger light tells your level",
+                      "The light on the MagSafe cable: amber while filling, green once your level is reached. Unplugged, or with this off, the Mac decides again.",
+                      isOn: $model.chargerLight, id: "chargerLightToggle")
             if model.helperInstalled {
                 HStack(spacing: 4) {
                     Badge(symbol: "checkmark.shield.fill", part: part, size: 26)
@@ -431,6 +468,8 @@ struct SettingsView: View {
         switch look {
         case .dot(let part):
             Circle().fill(part.fill).frame(width: 16, height: 16)
+        case .symbol(let name, let part):
+            Image(systemName: name).font(.system(size: 14, weight: .semibold)).foregroundStyle(part.words(scheme)).frame(width: 18)
         case .mark(let mark):
             // The mark sits on a piece of menu bar, as it does on the screen.
             Image(nsImage: Self.settled(StatusItemController.image(mark), dark: scheme == .dark))

@@ -3,7 +3,7 @@ import Foundation
 /// A notice the app sends, each kind with its own switch.
 public struct Notice: Equatable {
     public enum Kind: String, CaseIterable, Codable, Equatable {
-        case low, reached, stopped, weakCharger, hot, otherLow
+        case low, reached, stopped, weakCharger, hot, otherLow, truthStep
 
         public var title: String {
             switch self {
@@ -13,6 +13,7 @@ public struct Notice: Equatable {
             case .weakCharger: return "Charger too weak"
             case .hot: return "Battery hot"
             case .otherLow: return "Another battery is low"
+            case .truthStep: return "Truth run needs you"
             }
         }
         /// The line next to its switch in Settings.
@@ -24,6 +25,7 @@ public struct Notice: Equatable {
             case .weakCharger: return "When the charger gives less than the Mac uses."
             case .hot: return "When the battery has been at 35° or more for five minutes."
             case .otherLow: return "When headphones, a keyboard or a mouse fall to 15 %."
+            case .truthStep: return "During a truth run: when to unplug, when to plug in again, and when it is done."
             }
         }
     }

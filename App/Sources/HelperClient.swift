@@ -90,4 +90,12 @@ final class HelperClient {
         helper.cancelWake { ok, text in once.call((ok, text)) }
         DispatchQueue.global().asyncAfter(deadline: .now() + 15) { once.call((false, "the helper did not answer in time")) }
     }
+
+    /// Sets the charger light: 0 = the Mac decides, 1 = off, 3 = green, 4 = amber. The helper refuses any other code.
+    func setChargerLight(_ code: UInt8, _ done: @escaping (Bool, String) -> Void) {
+        let once = Once<(Bool, String)> { done($0.0, $0.1) }
+        guard let helper = proxy(once) else { once.call((false, "the helper is not there")); return }
+        helper.setChargerLight(Int(code)) { ok, text in once.call((ok, text)) }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 15) { once.call((false, "the helper did not answer in time")) }
+    }
 }

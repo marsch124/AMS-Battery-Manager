@@ -24,6 +24,7 @@ struct GuidePart: Identifiable {
 enum SignLook {
     case mark(Mark)
     case dot(Part)
+    case symbol(String, Part)
 }
 
 struct GuideSign: Identifiable {
@@ -61,10 +62,10 @@ enum Guide {
         ])),
         GuidePart(title: "The panel", symbol: "rectangle.grid.1x2.fill", part: .pages, picture: "guide-panel", lines: lines([
             "The top line says in a few words how the battery is doing.",
-            "The power river shows what the charger gives and where it goes: the Mac and the battery.",
-            "Your level now, and the time left worked out from your own last ten minutes.",
+            "The power river shows what the charger gives and where it goes; small sparks run along it while the panel is open.",
+            "Your level inside a battery, the time left, and today's lowest and highest level.",
             "Your level card holds your level, fills up once and sets a full-by time.",
-            "Four tiles: health, temperature, cells and the charger.",
+            "Four tiles: health, temperature, cells and the charger; click one to read what it means.",
             "A small graph, the hungriest app, your other batteries, and the buttons for graphs and Settings.",
         ], numbered: true)),
         GuidePart(title: "Your level: hold, fill up once, full by", symbol: "lock.fill", part: .level, picture: "guide-level", lines: lines([
@@ -80,18 +81,25 @@ enum Guide {
             "It carries on once the battery is under 33°.",
             "It cannot stop charging below your level.",
         ])),
+        GuidePart(title: "Click to read what it means", symbol: "info.circle.fill", part: .pages, picture: "guide-explain", lines: lines([
+            "Everything with a small i opens a box under it: what the figure means, and what to do.",
+            "That works for today's range, the four tiles and the hungriest app.",
+            "Warm and hot say what to do; a weak charger says how to fix it.",
+            "The hungriest app box lists the three hungriest apps and opens Activity Monitor.",
+            "Click Close, or the same place again, to close it.",
+        ])),
         GuidePart(title: "Health, cells and temperature", symbol: "heart.fill", part: .health, picture: "guide-health", lines: lines([
             "Health compares the full battery now with the battery when it was new.",
             "Rounds count the charge cycles used, next to the number it was made for.",
             "Once a day the app writes down your health, and gives a forecast.",
-            "The cells inside should stand at nearly the same volts.",
+            "The cells inside should stand at nearly the same volts; one bar per cell shows each one.",
             "Temperature is warm from 30° and hot from 35°.",
         ])),
         GuidePart(title: "Charger check and hungriest app", symbol: "powerplug.fill", part: .charger, picture: "guide-charger", lines: lines([
             "The charger tile says how many watts the charger can give, and whether that is enough.",
             "A small charger fills the Mac slowly.",
             "A charger that gives less than the Mac uses leaves the battery emptying.",
-            "Hungriest app names the app that uses the most energy right now.",
+            "Hungriest app names the app that uses the most energy right now; it changes as you work.",
         ])),
         GuidePart(title: "Graphs and week", symbol: "chart.xyaxis.line", part: .pages, picture: "guide-graphs", lines: lines([
             "The button Graphs and week opens a larger window.",
@@ -101,16 +109,34 @@ enum Guide {
             "The small graph in the panel shows one of them; you pick it in Settings.",
         ])),
         GuidePart(title: "Notices", symbol: "bell.fill", part: .note, picture: "guide-notices", lines: lines([
-            "Six kinds of notice, each with its own switch in Settings.",
+            "Seven kinds of notice, each with its own switch in Settings.",
             "Each one comes once, then waits before it comes again.",
             "The Mac asks once whether the app may send notices.",
+        ])),
+        GuidePart(title: "Truth run", symbol: "arrow.trianglehead.2.clockwise.rotate.90", part: .level, picture: "guide-truthRun", lines: lines([
+            "A truth run is one full round, so the battery's own count of what it holds stays honest.",
+            "Four steps: charge to 100 %, stay plugged in for an hour, use the Mac on battery down to 10 %, charge to 100 % again.",
+            "It is due 14 days after you first use the app, then every 90 days; a notice and the coach line tell you.",
+            "You press Start under Your level, or Start now in Settings; Stop ends it at any time.",
+            "A notice tells you when to unplug, when to plug in again, and when it is done.",
+            "If the battery gets hot, filling waits until it has cooled.",
+            "A run not finished after 7 days is given up; when it is done, your level counts again.",
+            "Settings shows the last run, with your health before and after.",
         ])),
         GuidePart(title: "Low Power Mode by itself", symbol: "leaf.fill", part: .battery, picture: "guide-lowpower", lines: lines([
             "At 20 % or less on battery the app switches Low Power Mode on.",
             "At the plug it switches it off again, but only if the app switched it on.",
             "If you switch it off yourself, it stays off until you have plugged in.",
             "It needs the small helper: the Mac asks for your Mac password once.",
-            "The helper can only switch Low Power Mode and wake the Mac for Full by.",
+            "The helper can only switch Low Power Mode, wake the Mac for Full by and set the charger light.",
+        ])),
+        GuidePart(title: "Charger light", symbol: "light.beacon.max.fill", part: .battery, picture: "guide-lowpower", lines: lines([
+            "The light on the MagSafe cable tells your level without opening the panel.",
+            "Amber means the Mac is still filling the battery.",
+            "Green means your level is reached.",
+            "Unplugged, switched off or with the app closed, the Mac decides the light again.",
+            "The switch Charger light tells your level sits under With the small helper, and is on at first.",
+            "It needs the helper in its new version: press Update helper\u{2026} once and type your Mac password.",
         ])),
         GuidePart(title: "Other batteries", symbol: "headphones", part: .others, picture: "guide-others", lines: lines([
             "Headphones, keyboards, mice and trackpads that report their battery show in the panel.",
@@ -123,7 +149,7 @@ enum Guide {
             "Graphs and Settings open their windows, and Quit leaves the app.",
         ])),
         GuidePart(title: "Settings", symbol: "gearshape.fill", part: .pages, picture: "guide-settings", lines: lines([
-            "Settings holds every switch: open at login, your level, the week plan, notices, Low Power Mode and the small graph.",
+            "Settings holds every switch: open at login, your level, the week plan, notices, Low Power Mode, the charger light, the truth run and the small graph.",
             "A change counts at once; Done closes the window.",
         ])),
     ]
@@ -135,6 +161,13 @@ enum Guide {
         GuideSign(look: .mark(Mark(fill: 0.8, sign: .plug, tint: .plain)), name: "Plug in the mark", meaning: "At the plug, but not charging."),
         GuideSign(look: .mark(Mark(fill: 0.8, sign: .plug, tint: .green)), name: "Green mark", meaning: "The Mac holds your level."),
         GuideSign(look: .mark(Mark(fill: 0.15, sign: .none, tint: .amber)), name: "Amber mark", meaning: "The battery is low or hot."),
+        GuideSign(look: .dot(.level), name: "Truth run steps", meaning: "Four small bars: a filled bar is a step done or now, a pale bar is a step still to come."),
+        GuideSign(look: .dot(.note), name: "Amber cable light", meaning: "The light on the cable: the Mac is still filling."),
+        GuideSign(look: .dot(.battery), name: "Green cable light", meaning: "The light on the cable: your level is reached."),
+        GuideSign(look: .symbol("info.circle", .pages), name: "Small i", meaning: "Click for what it means and what to do; filled while its box is open."),
+        GuideSign(look: .symbol("bolt.fill", .battery), name: "Bolt next to your level", meaning: "The battery is charging."),
+        GuideSign(look: .symbol("ellipsis", .charger), name: "Moving sparks in the river", meaning: "Power flowing; the faster, the more watts."),
+        GuideSign(look: .symbol("square.split.2x1.fill", .cells), name: "Bars in the cells tile", meaning: "One bar per cell, as high as its volts."),
         GuideSign(look: .dot(.charger), name: "Blue", meaning: "The charger."),
         GuideSign(look: .dot(.mac), name: "Purple", meaning: "What the Mac uses."),
         GuideSign(look: .dot(.battery), name: "Green", meaning: "The battery, and \u{201C}all fine\u{201D}."),
@@ -149,6 +182,43 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.2", date: "8 December 2026", groups: [
+            NewsGroup(title: "New", items: [
+                "Truth run: one full round, now and then, so the battery's own count of what it holds stays honest.",
+                "It has four steps: charge to 100 %, stay plugged in for an hour, use the Mac on battery down to 10 %, charge to 100 % again; then your level counts again.",
+                "While it runs, the panel shows four small bars, the step you are on, and a Stop button.",
+                "The coach line says in plain words what to do now, for example unplug now, or plug in now.",
+                "A new notice, Truth run needs you, tells you when to unplug (step 3), when to plug in again (step 4), and when it is done.",
+                "It is due 14 days after you first use the app, then every 90 days; the coach line and a Start button in the panel remind you.",
+                "Settings has a new card, Truth run: what it is, the last one with your health before and after, and Start now or Stop.",
+                "Charger light: the light on the MagSafe cable is amber while the Mac fills the battery, and green once your level is reached.",
+                "A hot battery shows the light amber, so you notice it at the plug.",
+                "A new switch, Charger light tells your level, is on at first.",
+                "The panel moves: small sparks of current run along the power river, faster with more watts, and the plug wiggles now and then. Only while the panel is open, and not when Reduce motion is on.",
+                "Your level now sits inside a battery that fills as high as the level, with a bolt while charging.",
+                "Click to read what it means: today's range, health, temperature, cells, charger and the hungriest app each open a small box with what it means and what to do. A small i shows where.",
+                "Temperature says more: Warm, still fine, or Hot, give it air.",
+                "The cells tile draws one bar per cell, as high as its volts.",
+                "The hungriest app box lists the three hungriest apps right now, with a button that opens Activity Monitor.",
+            ]),
+            NewsGroup(title: "Changed", items: [
+                "Time left now sits above today's range, next to your level.",
+                "The Settings card Low Power Mode by itself is now called With the small helper; it holds the Low Power Mode switch, the charger light switch and the helper.",
+                "The small helper has a new version (2) that can also set the charger light; it still cannot do anything else.",
+                "Notices now come in seven kinds, each with its own switch.",
+                "How it works has three new parts, Truth run, Charger light and Click to read what it means, and seven new signs in Signs in this app.",
+                "Full by is unchanged.",
+            ]),
+            NewsGroup(title: "Good to know", items: [
+                "For the charger light you update the helper once: press Update helper\u{2026} (or Allow\u{2026}) in Settings and type your Mac password. Everything else works without it.",
+                "Unplugged, with the switch off, or when you quit the app, the Mac decides the light again.",
+                "If the light cannot be set, the app tries again after five minutes.",
+                "A truth run not finished after 7 days is given up, a notice says so, and your level counts again.",
+                "A truth run only rests its hour once the Mac is plugged in at 100 %, so the hour is never skipped.",
+                "If you quit the app during a truth run, the Mac goes back to your level; the run carries on when you open the app again.",
+                "While the battery is 35° or warmer, filling in a truth run waits until it is under 33°.",
+            ]),
+        ]),
         NewsEntry(version: "0.1", date: "8 December 2026", groups: [
             NewsGroup(title: "New", items: [
                 "A small battery in the menu bar shows your level.",

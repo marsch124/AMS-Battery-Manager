@@ -10,17 +10,30 @@ struct PanelView: View {
     @Environment(\.colorScheme) private var scheme
     /// The "Full by" time being set (minutes after midnight); nil while the small editor is closed.
     @State private var fullByDraft: Int?
+    /// What is being explained under its block; nil when no explanation is open.
+    @State private var explain: Topic?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    enum Topic { case today, health, heat, cells, charger, apps }
+
+    init(model: AppModel, openSettings: @escaping () -> Void = {}, openGraph: @escaping () -> Void = {}, startExplain: Topic? = nil) {
+        self.model = model; self.openSettings = openSettings; self.openGraph = openGraph
+        _explain = State(initialValue: startExplain)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             header
             coachLine
             if let reading = model.reading {
-                RiverView(flow: model.flow, reading: reading)
+                RiverView(flow: model.flow, reading: reading, moving: model.panelOpen && !reduceMotion)
                 levelRow(reading)
+                if explain == .today { explanation(.today, reading) }
                 holdCard(reading)
                 tiles(reading)
+                if let topic = explain, [.health, .heat, .cells, .charger].contains(topic) { explanation(topic, reading) }
                 rows
+                if explain == .apps { explanation(.apps, reading) }
                 SmallGraph(samples: model.history.samples, now: model.now, kind: model.smallGraph)
             }
             footer
@@ -59,15 +72,23 @@ struct PanelView: View {
     // MARK: The level
 
     private func levelRow(_ reading: Reading) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(Words.percent(reading.level)).font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
-                .foregroundStyle(Part.battery.words(scheme)).accessibilityIdentifier("levelNow")
+        HStack(alignment: .center, spacing: 8) {
+            LevelBattery(level: reading.level, charging: reading.charging, scheme: scheme)
+            VStack(alignment: .leading, spacing: 1) {
             Text(TimeLeft.words(model.left)).font(.callout.weight(.medium)).foregroundStyle(.secondary)
-                .accessibilityIdentifier("timeLeft")
-            Spacer(minLength: 0)
+                .lineLimit(1).minimumScaleFactor(0.8).accessibilityIdentifier("timeLeft")
             if let low = reading.lowToday, let high = reading.highToday {
-                Text("Today \(low) to \(high) %").font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("todayRange")
+                Button { toggle(.today) } label: {
+                    HStack(spacing: 3) {
+                        Text("Today \(low) to \(high) %").font(.caption).lineLimit(1).fixedSize()
+                        Image(systemName: explain == .today ? "info.circle.fill" : "info.circle").font(.caption)
+                    }
+                    .foregroundStyle(.secondary).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).help("What this means").accessibilityIdentifier("todayRange")
             }
+            }
+            Spacer(minLength: 0)
         }
     }
 
@@ -97,6 +118,7 @@ struct PanelView: View {
                 }
                 .disabled(!model.steering.holdOn).opacity(model.steering.holdOn ? 1 : 0.45)
                 if let draft = fullByDraft { fullByEditor(draft) }
+                if model.steering.truth != nil || model.truthDue { truthRow(part) }
                 if let trouble = model.limitTrouble {
                     Text(trouble).font(.caption).foregroundStyle(Part.note.words(scheme)).fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("limitTrouble")
@@ -113,6 +135,35 @@ struct PanelView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(part.pale(scheme), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .accessibilityIdentifier("holdCard")
+    }
+
+    /// The truth run while it is on (its four steps, the one now in full colour), or a start when one is due.
+    private func truthRow(_ part: Part) -> some View {
+        HStack(spacing: 5) {
+            Badge(symbol: "arrow.trianglehead.2.clockwise.rotate.90", part: part, size: 26)
+            if let run = model.steering.truth {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Truth run, step \(run.stage.number) of 4").font(.callout.weight(.semibold)).foregroundStyle(part.words(scheme))
+                    HStack(spacing: 3) {
+                        ForEach(TruthRun.Stage.allCases, id: \.self) { stage in
+                            Capsule().fill(stage.number <= run.stage.number ? part.fill : part.fill.opacity(0.25))
+                                .frame(width: 22, height: 5)
+                        }
+                        Text(run.stage.title).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                }
+                Spacer(minLength: 4)
+                WordButton(title: "Stop", symbol: "stop.fill", part: part, filled: false, id: "truthStop") { model.stopTruthRun() }
+                    .frame(width: 80)
+            } else {
+                Text("A truth run is due").font(.callout.weight(.semibold)).foregroundStyle(part.words(scheme))
+                    .help("One full round, so the battery\u{2019}s own count of what it holds stays honest. About a day.")
+                Spacer(minLength: 4)
+                WordButton(title: "Start", symbol: "play.fill", part: part, filled: true, id: "truthStart") { model.startTruthRun() }
+                    .frame(width: 90)
+            }
+        }
+        .accessibilityIdentifier("truthRow")
     }
 
     private static func startDraft(_ moment: Double?) -> Int {
@@ -183,18 +234,135 @@ struct PanelView: View {
         let heat = Heat.level(reading.temperature)
         let cells = Cells.verdict(reading.cells)
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: 4), GridItem(.flexible(), spacing: 4)], spacing: 4) {
-            Tile(symbol: "heart.fill", part: .health, value: Words.percent(percent), label: "Health",
-                 detail: "\(Words.count(reading.rounds)) of \(Words.count(reading.roundsMadeFor)) rounds", id: "tileHealth")
-                .help(Health.words(percent: percent, rounds: reading.rounds, madeFor: reading.roundsMadeFor) + " " + Health.words(Health.forecast(model.days)))
-            Tile(symbol: "thermometer.medium", part: .heat, value: reading.temperature.map { Words.degrees($0) } ?? "–", label: "Temperature",
-                 detail: Heat.word(heat), id: "tileHeat")
-                .help("The battery's own temperature. From 30° it counts as warm, from 35° as hot.")
-            Tile(symbol: "square.split.2x1.fill", part: .cells, value: Cells.word(cells), label: "\(reading.cells.count) cells",
-                 detail: reading.cells.isEmpty ? "no word" : reading.cells.map { String(format: "%.2f", $0) }.joined(separator: " · ") + " V", id: "tileCells")
-                .help("The cells inside the battery should stand at nearly the same volts.")
-            Tile(symbol: "powerplug.fill", part: .charger, value: reading.charger.map { "\($0.watts) W" } ?? "–",
-                 label: reading.charger == nil ? "Charger" : "at most", detail: ChargerCheck.word(model.chargerVerdict), id: "tileCharger")
-                .help((reading.charger.map { "\($0.name): " } ?? "") + "what the charger can give at most, and whether that is enough for this Mac.")
+            tileButton(.health, Tile(symbol: "heart.fill", part: .health, value: Words.percent(percent), label: "Health",
+                 detail: "\(Words.count(reading.rounds)) of \(Words.count(reading.roundsMadeFor)) rounds", id: "tileHealth"))
+            tileButton(.heat, Tile(symbol: "thermometer.medium", part: .heat, value: reading.temperature.map { Words.degrees($0) } ?? "–", label: "Temperature",
+                 detail: heat == .warm ? "Warm, still fine" : heat == .hot ? "Hot, give it air" : Heat.word(heat), id: "tileHeat"))
+            tileButton(.cells, Tile(symbol: "square.split.2x1.fill", part: .cells, value: Cells.word(cells), label: "\(reading.cells.count) cells",
+                 detail: reading.cells.isEmpty ? "no word" : reading.cells.map { String(format: "%.2f", $0) }.joined(separator: " · ") + " V",
+                 id: "tileCells", cells: reading.cells))
+            tileButton(.charger, Tile(symbol: "powerplug.fill", part: .charger, value: reading.charger.map { "\($0.watts) W" } ?? "–",
+                 label: reading.charger == nil ? "Charger" : "at most", detail: ChargerCheck.word(model.chargerVerdict), id: "tileCharger"))
+        }
+    }
+
+    private func toggle(_ topic: Topic) {
+        withAnimation(.easeInOut(duration: 0.15)) { explain = explain == topic ? nil : topic }
+    }
+
+    /// A tile that opens its explanation; the small "i" in its corner says so.
+    private func tileButton(_ topic: Topic, _ tile: Tile) -> some View {
+        Button { toggle(topic) } label: {
+            tile.overlay(alignment: .topTrailing) {
+                Image(systemName: explain == topic ? "info.circle.fill" : "info.circle")
+                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).padding(4)
+            }
+        }
+        .buttonStyle(.plain).help("What this means")
+    }
+
+    // MARK: Explanations: what a figure means, and what to do
+
+    private func explanation(_ topic: Topic, _ reading: Reading) -> some View {
+        let (part, title, lines) = Self.explained(topic, reading, model: model)
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text(title).font(.callout.weight(.semibold))
+                Spacer()
+                Button("Close") { toggle(topic) }.buttonStyle(.plain).font(.caption.weight(.semibold))
+                    .accessibilityIdentifier("explainClose")
+            }
+            ForEach(lines, id: \.self) { line in
+                Text(line).font(.caption).fixedSize(horizontal: false, vertical: true)
+            }
+            if topic == .apps {
+                ForEach(model.hungryList) { app in
+                    HStack {
+                        Text(app.name).font(.caption.weight(.semibold))
+                        Spacer()
+                        Text(String(format: "%.0f", app.energy)).font(.caption.weight(.semibold)).monospacedDigit()
+                    }
+                }
+                Button {
+                    NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
+                } label: {
+                    Label("Open Activity Monitor", systemImage: "arrow.up.forward.app.fill").font(.caption.weight(.semibold))
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(part.fill, in: RoundedRectangle(cornerRadius: 6, style: .continuous)).foregroundStyle(.white)
+                }
+                .buttonStyle(.plain).padding(.top, 2).accessibilityIdentifier("openActivityMonitor")
+            }
+        }
+        .foregroundStyle(part.words(scheme))
+        .padding(.horizontal, 8).padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(part.pale(scheme), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityIdentifier("explanation")
+    }
+
+    static func explained(_ topic: Topic, _ reading: Reading, model: AppModel) -> (Part, String, [String]) {
+        switch topic {
+        case .today:
+            let low = reading.lowToday ?? reading.level, high = reading.highToday ?? reading.level
+            return (.battery, "Today \(low) to \(high) %",
+                    ["The lowest and the highest the battery stood today, since midnight.",
+                     "Today it went down to \(low) % and up to \(high) %.",
+                     "Kindest for the battery: stay roughly between 20 % and your level."])
+        case .health:
+            let percent = Health.percent(reading)
+            return (.health, "Health \(percent) %",
+                    ["\(percent) % = the battery still holds \(percent) % of what it held when new.",
+                     "\(Words.count(reading.rounds)) of \(Words.count(reading.roundsMadeFor)) rounds = it has been charged from empty to full \(Words.count(reading.rounds)) times, counted in pieces; Apple builds it for \(Words.count(reading.roundsMadeFor)).",
+                     Health.words(percent: percent, rounds: reading.rounds, madeFor: reading.roundsMadeFor) + " " + Health.words(Health.forecast(model.days)),
+                     "What helps: hold your level at 80 %, and keep the Mac out of heat."])
+        case .heat:
+            let degrees = reading.temperature.map { Words.degrees($0) } ?? "–"
+            switch Heat.level(reading.temperature) {
+            case .hot:
+                return (.heat, "Hot: \(degrees)",
+                        ["From 35° heat wears the battery faster.",
+                         "What to do: give the Mac air (a hard surface, not a lap or a bed), keep it out of the sun, close a heavy app.",
+                         "While it is this warm, a fill-up pauses by itself (heat guard)."])
+            case .warm:
+                return (.heat, "Warm: \(degrees)",
+                        ["Between 30° and 35°: normal while charging or working hard. Nothing to worry about.",
+                         "Good habit: let the Mac stand on a hard surface, out of the sun.",
+                         "From 35° it counts as hot, and filling pauses by itself."])
+            default:
+                return (.heat, "Temperature \(degrees)",
+                        ["The battery's own temperature. Under 30° is fine: nothing to do.",
+                         "From 30° it counts as warm, from 35° as hot."])
+            }
+        case .cells:
+            let count = reading.cells.count
+            return (.cells, "\(count) cells: \(Cells.word(Cells.verdict(reading.cells)))",
+                    ["The battery is made of \(count) cells side by side; the bars show each one's volts.",
+                     "Healthy cells stand at nearly the same volts. Even = all within a few hundredths.",
+                     "If one stays behind for days, the battery is wearing unevenly: a truth run can help, otherwise have it checked."])
+        case .charger:
+            let most = reading.charger.map { "\($0.watts) W" } ?? "–"
+            let name = reading.charger.map { "\($0.name): " } ?? ""
+            switch model.chargerVerdict {
+            case .tooWeak:
+                return (.charger, "Charger too weak",
+                        ["\(name)it gives at most \(most), but the Mac uses more than that right now, so the battery slowly empties even while plugged in.",
+                         "What to do: use the charger that came with this Mac (or a stronger one), plug the cable straight into the Mac, not through a hub or monitor.",
+                         "Or close a heavy app (see Hungriest app below)."])
+            case .small:
+                return (.charger, "Small charger",
+                        ["\(name)it gives at most \(most). Enough for light work, but charging is slow and heavy work can empty the battery.",
+                         "For quick charging, use the charger that came with this Mac."])
+            case .fine:
+                return (.charger, "Charger fine",
+                        ["\(name)it gives at most \(most): enough for this Mac. Nothing to do."])
+            case .none:
+                return (.charger, "Not plugged in", ["Plug in to see what the charger gives and whether it is enough."])
+            }
+        case .apps:
+            return (.mac, "Hungriest apps",
+                    ["The apps using the most energy right now; the name in the row is the first one.",
+                     "It changes as you work: it is looked at again every 20 seconds while this panel is open.",
+                     "The figures are the Mac's own energy figure (as in Activity Monitor, Energy)."])
         }
     }
 
@@ -202,7 +370,12 @@ struct PanelView: View {
 
     private var rows: some View {
         VStack(alignment: .leading, spacing: 4) {
-            row(symbol: "flame.fill", part: .mac, name: "Hungriest app", value: model.hungriest ?? "Nothing stands out", id: "rowHungriest")
+            Button { toggle(.apps) } label: {
+                row(symbol: "flame.fill", part: .mac, name: "Hungriest app", value: model.hungriest ?? "Nothing stands out", id: "rowHungriest",
+                    info: explain == .apps ? "info.circle.fill" : "info.circle")
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).help("What this means, and the next ones")
             if model.lowPowerOn {
                 row(symbol: "leaf.fill", part: .battery, name: "Low Power Mode", value: "On", id: "rowLowPower")
             }
@@ -223,10 +396,11 @@ struct PanelView: View {
         }
     }
 
-    private func row(symbol: String, part: Part, name: String, value: String, low: Bool = false, id: String) -> some View {
+    private func row(symbol: String, part: Part, name: String, value: String, low: Bool = false, id: String, info: String? = nil) -> some View {
         HStack(spacing: 7) {
             Badge(symbol: symbol, part: part, size: 26)
             Text(name).font(.callout).lineLimit(1)
+            if let info { Image(systemName: info).font(.caption).foregroundStyle(.secondary) }
             Spacer(minLength: 4)
             Text(value).font(.callout.weight(.semibold)).monospacedDigit().lineLimit(1)
                 .foregroundStyle(low ? Part.note.words(scheme) : part.words(scheme))
@@ -251,21 +425,27 @@ struct Tile: View {
     let label: String
     let detail: String
     let id: String
+    /// For the cells tile: each cell's volts, drawn as a bar instead of the symbol.
+    var cells: [Double]? = nil
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: symbol).font(.system(size: 22, weight: .semibold)).frame(width: 30)
+            if let cells, !cells.isEmpty {
+                CellBars(volts: cells).frame(width: 30, height: 28)
+            } else {
+                Image(systemName: symbol).font(.system(size: 22, weight: .semibold)).frame(width: 30)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(value).font(.system(size: 17, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                    Text(label).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(label).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.6)
                 }
                 Text(detail).font(.caption).opacity(0.9).lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer(minLength: 0)
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 6).padding(.vertical, 5)
+        .padding(.leading, 6).padding(.trailing, 12).padding(.vertical, 5)
         .background(part.fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(id)
@@ -277,13 +457,16 @@ struct Tile: View {
 struct RiverView: View {
     let flow: Flow
     let reading: Reading
+    /// The current runs along the streams and the plug wiggles; only while the panel is open.
+    var moving = false
 
     var body: some View {
         HStack(spacing: 0) {
             if reading.plugged {
-                box("Charger", Words.watts(flow.fromCharger), symbol: "powerplug.fill", part: .charger, id: "riverCharger")
+                box("Charger", Words.watts(flow.fromCharger), symbol: "powerplug.fill", part: .charger, id: "riverCharger",
+                    wiggle: moving && flow.fromCharger >= 0.5)
                     .frame(width: 112)
-                Streams(toMac: flow.toMac, toBattery: max(0, flow.toBattery)).frame(width: 40, height: 90)
+                Streams(toMac: flow.toMac, toBattery: max(0, flow.toBattery), moving: moving).frame(width: 40, height: 90)
                 VStack(spacing: 6) {
                     box("Mac", Words.watts(flow.toMac), symbol: "laptopcomputer", part: .mac, id: "riverMac")
                     box("Battery", flow.batteryRests ? "resting" : Words.signedWatts(flow.toBattery),
@@ -291,16 +474,17 @@ struct RiverView: View {
                 }
             } else {
                 box("Battery", Words.signedWatts(flow.toBattery), symbol: "battery.75percent", part: .battery, id: "riverBattery")
-                Streams(toMac: flow.toMac, toBattery: 0, single: true).frame(width: 40, height: 42)
+                Streams(toMac: flow.toMac, toBattery: 0, single: true, moving: moving).frame(width: 40, height: 42)
                 box("Mac", Words.watts(flow.toMac), symbol: "laptopcomputer", part: .mac, id: "riverMac")
             }
         }
         .accessibilityIdentifier("river")
     }
 
-    private func box(_ name: String, _ figure: String, symbol: String, part: Part, id: String) -> some View {
+    private func box(_ name: String, _ figure: String, symbol: String, part: Part, id: String, wiggle: Bool = false) -> some View {
         HStack(spacing: 6) {
             Image(systemName: symbol).font(.system(size: 20, weight: .semibold)).frame(width: 30)
+                .symbolEffect(.wiggle.byLayer, options: .repeat(.periodic(delay: 2.0)), isActive: wiggle)
             VStack(alignment: .leading, spacing: 0) {
                 Text(name).font(.caption.weight(.medium))
                 Text(figure).font(.system(size: 17, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
@@ -320,10 +504,19 @@ struct RiverView: View {
         let toMac: Double
         let toBattery: Double
         var single = false
+        var moving = false
 
         private func width(_ watts: Double) -> CGFloat { watts < 0.5 ? 0 : min(12, max(2.5, CGFloat(watts) / 8)) }
 
         var body: some View {
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: !moving)) { timeline in
+                river(timeline.date.timeIntervalSinceReferenceDate)
+            }
+            .accessibilityHidden(true)
+        }
+
+        /// The streams, with small sparks of current running along them: the more watts, the faster.
+        private func river(_ time: Double) -> some View {
             Canvas { context, size in
                 let left = CGPoint(x: 0, y: size.height / 2)
                 func stream(to y: CGFloat, watts: Double, part: Part) {
@@ -334,6 +527,11 @@ struct RiverView: View {
                     path.addCurve(to: CGPoint(x: size.width, y: y), control1: CGPoint(x: size.width * 0.55, y: left.y),
                                   control2: CGPoint(x: size.width * 0.45, y: y))
                     context.stroke(path, with: .color(part.fill), style: StrokeStyle(lineWidth: w, lineCap: .butt))
+                    // The current: short bright dashes moving from left to right.
+                    let speed = 18 + min(watts, 100) * 0.9
+                    let phase = moving ? -CGFloat((time * speed).truncatingRemainder(dividingBy: 14)) : 0
+                    context.stroke(path, with: .color(.white.opacity(0.75)),
+                                   style: StrokeStyle(lineWidth: max(1.2, w * 0.45), lineCap: .round, dash: [3, 11], dashPhase: phase))
                 }
                 if single {
                     stream(to: size.height / 2, watts: toMac, part: .battery)
@@ -342,7 +540,57 @@ struct RiverView: View {
                     stream(to: size.height - 21, watts: toBattery, part: .battery)
                 }
             }
-            .accessibilityHidden(true)
         }
+    }
+}
+
+/// The level inside a battery: the outline, a fill as high as the level, the figure and, while charging, a bolt.
+struct LevelBattery: View {
+    let level: Int
+    let charging: Bool
+    let scheme: ColorScheme
+
+    var body: some View {
+        let part = Part.battery
+        HStack(spacing: 2) {
+            HStack(spacing: 3) {
+                Text(Words.percent(level)).font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
+                    .lineLimit(1).fixedSize()
+                if charging { Image(systemName: "bolt.fill").font(.system(size: 15, weight: .bold)) }
+            }
+            .foregroundStyle(part.words(scheme))
+            .padding(.horizontal, 10).padding(.vertical, 3)
+            .fixedSize()
+            .background {
+                GeometryReader { box in
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .fill(part.fill.opacity(scheme == .dark ? 0.45 : 0.25))
+                        .frame(width: max(0, (box.size.width - 6) * CGFloat(min(100, max(0, level))) / 100))
+                        .padding(3)
+                }
+            }
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(part.fill, lineWidth: 2.5))
+            RoundedRectangle(cornerRadius: 2, style: .continuous).fill(part.fill).frame(width: 5, height: 14)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("levelNow")
+    }
+}
+
+/// The cells of the battery as bars side by side, each as high as its volts (3.0 V empty, 4.35 V full).
+struct CellBars: View {
+    let volts: [Double]
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 2) {
+            ForEach(Array(volts.enumerated()), id: \.offset) { _, volt in
+                let share = min(1, max(0.08, (volt - 3.0) / 1.35))
+                ZStack(alignment: .bottom) {
+                    RoundedRectangle(cornerRadius: 2).strokeBorder(.white, lineWidth: 1.5)
+                    RoundedRectangle(cornerRadius: 1).fill(.white).frame(height: 24 * share).padding(2.5)
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

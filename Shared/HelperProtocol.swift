@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the app may ask the helper to do. Nothing else: only Low Power Mode on battery, and one wake-up time.
+/// What the app may ask the helper to do. Nothing else: only Low Power Mode on battery, one wake-up time, and the charger light.
 @objc protocol BatteryHelperProtocol {
     /// The helper's own version, so the app notices an old one.
     func version(reply: @escaping (String) -> Void)
@@ -13,13 +13,20 @@ import Foundation
     func scheduleWake(_ at: Date, reply: @escaping (Bool, String) -> Void)
     /// Cancels the wake this helper scheduled. Wakes made by anything else are never touched.
     func cancelWake(reply: @escaping (Bool, String) -> Void)
+    /// Sets the light on the charger cable (SMC key ACLC). Only the codes in `HelperInfo.lightCodes` are accepted.
+    /// Answer: does the Mac now hold that code (read back), and a few words when not.
+    func setChargerLight(_ code: Int, reply: @escaping (Bool, String) -> Void)
 }
 
 enum HelperInfo {
     /// Also the helper's file name and the name of its start order.
     static let label = "com.schabbauer.AMSBatteryManager.helper"
     /// Raised whenever the helper's own code changes; the app then offers to update the helper.
-    static let version = "1"
+    static let version = "2"
+    /// The SMC key of the charger light, and the only codes ever written to it:
+    /// 0 = the Mac decides again, 1 = off, 3 = green, 4 = amber (batt: pkg/smc/magsafe.go; values 5-7 are error blinks, not used).
+    static let lightKey = "ACLC"
+    static let lightCodes: [Int] = [0, 1, 3, 4]
     static let appID = "com.schabbauer.AMSBatteryManager"
     static let team = "D24ENP83QQ"
     static let toolPath = "/Library/PrivilegedHelperTools/\(label)"

@@ -45,6 +45,12 @@ public struct Steering: Codable, Equatable {
     /// The "full by" moment whose fill has begun. Once begun it stays begun: the start time is worked out
     /// from the level, and a level that climbs faster than expected must not call the fill off again.
     public var fillStartedFor: Double?
+    /// The truth run on now, the last one finished, and when the app first ran (a first run is due after two weeks).
+    public var truth: TruthRun?
+    public var truthLast: TruthRun.Result?
+    public var firstSeen: Double?
+    /// The truth run that just ended (finished), for the app to tell.
+    public var truthJustDone: TruthRun.Result?
 
     public init() {}
 
@@ -58,6 +64,8 @@ public struct Steering: Codable, Equatable {
         case fullByFilling(deadline: Double)
         /// A fill is called off while the battery is hot.
         case heatPause
+        /// The truth run is on, at this step.
+        case truthRun(TruthRun.Stage)
     }
 
     public struct Decision: Equatable {
@@ -97,6 +105,28 @@ public struct Steering: Codable, Equatable {
     /// Works out what the charge limit should be now, and tidies away fills that are over.
     /// `minutesToFill`: how long charging from here to 100 % takes.
     public mutating func decide(reading: Reading, now: Double, calendar: Calendar, minutesToFill: Int) -> Decision {
+        if firstSeen == nil { firstSeen = now }
+        truthJustDone = nil
+        // The truth run comes before everything else: the Mac charges to 100 % for it.
+        if var run = truth {
+            if run.advance(reading, now: now) {
+                truth = run
+                if heatGuard, run.stage == .fill || run.stage == .refill, let degrees = reading.temperature {
+                    if degrees >= Heat.hotFrom { heatPaused = true } else if degrees < Heat.cooledBelow { heatPaused = false }
+                    if heatPaused { return Decision(limit: Hold.nearest(min(level, 95)), phase: .heatPause) }
+                }
+                heatPaused = false
+                return Decision(limit: 100, phase: .truthRun(run.stage))
+            }
+            truth = nil
+            heatPaused = false
+            // Finished (not given up): what it showed is kept.
+            if run.stage == .refill, now - run.started < TruthRun.givesUp {
+                let result = TruthRun.Result(at: now, before: run.healthBefore, after: Health.percent(reading))
+                truthLast = result
+                truthJustDone = result
+            }
+        }
         guard holdOn else {
             fillOnceSince = nil; fillSawCharger = false; heatPaused = false; fillStartedFor = nil
             return Decision(limit: 100, phase: .off)

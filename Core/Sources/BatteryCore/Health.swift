@@ -208,6 +208,15 @@ public enum Hungriest {
         return top.key
     }
 
+    /// The hungriest apps, most first, summed by app: at most `count`, each using at least `least`.
+    public static func top(_ rows: [(name: String, energy: Double)], count: Int = 3, least: Double = 2) -> [(name: String, energy: Double)] {
+        var sums: [String: Double] = [:]
+        for row in rows where !row.name.isEmpty && !skipped.contains(row.name) { sums[row.name, default: 0] += row.energy }
+        return sums.filter { $0.value >= least }
+            .sorted { $0.value > $1.value || ($0.value == $1.value && $0.key < $1.key) }
+            .prefix(count).map { (name: $0.key, energy: $0.value) }
+    }
+
     /// Reads the lines of `top -stats pid,power`: the last block counts (the first block of top is always zero).
     public static func parse(top text: String) -> [(pid: Int32, energy: Double)] {
         var blocks: [[(pid: Int32, energy: Double)]] = []

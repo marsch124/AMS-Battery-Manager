@@ -59,12 +59,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
         // For checks: the app using the most power now, and the other batteries the Mac knows.
         if arguments.contains("--hungriest") {
-            print(AppModel.hungriestNow() ?? "nothing stands out")
+            let found = AppModel.hungriestNow(); print(found.pick ?? "nothing stands out"); found.list.forEach { print("  \($0.name) \($0.energy)") }
             NSApp.terminate(nil)
             return
         }
         if arguments.contains("--others") {
             print(AppModel.othersNow().map { "\($0.kind): \($0.words)" }.joined(separator: "\n"))
+            NSApp.terminate(nil)
+            return
+        }
+        // For checks: prints the charger light code the Mac holds (reading needs no password), then quits.
+        if arguments.contains("--light-read") {
+            print(ChargerLight.readNow())
             NSApp.terminate(nil)
             return
         }
@@ -218,6 +224,10 @@ enum Snapshots {
             for kind in AppModel.SampleKind.allCases {
                 save(PanelView(model: .sample(kind), openSettings: {}, openGraph: {}).background(back).environment(\.colorScheme, scheme),
                      folder.appendingPathComponent("panel-\(kind.rawValue)-\(tag).png"))
+            }
+            for (topic, name) in [(PanelView.Topic.heat, "heat"), (.apps, "apps"), (.charger, "charger")] {
+                save(PanelView(model: .sample(name == "heat" ? .hot : .holding), startExplain: topic).background(back).environment(\.colorScheme, scheme),
+                     folder.appendingPathComponent("panel-explain-\(name)-\(tag).png"))
             }
             save(GraphWindow(model: .sample(.holding)).background(back).environment(\.colorScheme, scheme),
                  folder.appendingPathComponent("graph-\(tag).png"))

@@ -18,6 +18,8 @@ final class AppModel: ObservableObject {
     @Published var chargerVerdict: ChargerCheck.Verdict = .none
     @Published var mark = Mark(fill: 0.5, sign: .none, tint: .plain)
     @Published var hungriest: String?
+    /// The three hungriest apps right now with the Mac's energy figure, most first.
+    @Published var hungryList: [HungryApp] = []
     @Published var others: [OtherBattery] = []
     @Published var history = History()
     @Published var days: [Health.Day] = []
@@ -36,6 +38,18 @@ final class AppModel: ObservableObject {
         didSet { if live { UserDefaults.standard.set(noticesOn.map(\.rawValue).sorted(), forKey: Keys.notices) } }
     }
     @Published var autoLowPower = false { didSet { if live { UserDefaults.standard.set(autoLowPower, forKey: Keys.autoLowPower) } } }
+    /// The light on the charger cable tells your level (needs the helper, version 2).
+    @Published var chargerLight = true {
+        didSet {
+            guard live, chargerLight != oldValue else { return }
+            UserDefaults.standard.set(chargerLight, forKey: "chargerLight")
+            if !chargerLight { giveLightBack() } else { lightSent = nil; tick() }
+        }
+    }
+    /// The code last sent to the light, nil = not known.
+    private var lightSent: UInt8?
+    private var lightBusy = false
+    private var lightRetryAfter = 0.0
     @Published var smallGraph: GraphKind = .level { didSet { if live { UserDefaults.standard.set(smallGraph.rawValue, forKey: Keys.smallGraph) } } }
 
     private enum Keys {
@@ -64,6 +78,12 @@ final class AppModel: ObservableObject {
     private var wakeRetryAfter = 0.0
     /// The helper on this Mac is older than the one inside the app.
     @Published var helperOld = false
+    /// The helper's version has been asked; until then nothing is sent to the light.
+    private var helperChecked = false
+    /// A truth run is due (none on now).
+    @Published var truthDue = false
+    /// Notices of the truth run waiting to be sent this tick.
+    private var truthNotices: [Notice] = []
     private var lastHistorySave = 0.0
     private var lastAppsLook = 0.0
     private var lastOthersLook = 0.0
@@ -89,8 +109,15 @@ final class AppModel: ObservableObject {
         guard live else { return }
         let store = UserDefaults.standard
         if let kept: Steering = load(Keys.steering) { steering = kept }
-        if let kinds = store.stringArray(forKey: Keys.notices) { noticesOn = Set(kinds.compactMap(Notice.Kind.init(rawValue:))) }
+        if let kinds = store.stringArray(forKey: Keys.notices) {
+            // A kind of notice that came with a newer version starts switched on.
+            let known = Set(store.stringArray(forKey: "noticeKindsKnown") ?? ["low", "reached", "stopped", "weakCharger", "hot", "otherLow"])
+            let fresh = Notice.Kind.allCases.filter { !known.contains($0.rawValue) }
+            noticesOn = Set(kinds.compactMap(Notice.Kind.init(rawValue:))).union(fresh)
+        }
+        store.set(Notice.Kind.allCases.map(\.rawValue), forKey: "noticeKindsKnown")
         autoLowPower = store.bool(forKey: Keys.autoLowPower)
+        chargerLight = store.object(forKey: "chargerLight") as? Bool ?? true
         smallGraph = store.string(forKey: Keys.smallGraph).flatMap(GraphKind.init(rawValue:)) ?? .level
         if let kept: NoticeMemory = load(Keys.memory) { memory = kept }
         history = Self.keptHistory() ?? History()
@@ -114,6 +141,7 @@ final class AppModel: ObservableObject {
             helper.version { [weak self] found in
                 guard let self, let found else { return }
                 self.helperOld = found != HelperInfo.version
+                self.helperChecked = true
                 if self.helperOld { Diary.note("The helper on this Mac is version \(found), the app carries \(HelperInfo.version)") }
             }
         }
@@ -210,8 +238,26 @@ final class AppModel: ObservableObject {
         var plan = steering
         let watts = FillTime.typicalWatts(charger: reading.charger, learned: nil)
         let minutes = FillTime.minutes(from: reading.level, to: 100, wattHoursFull: reading.wattHoursFull, watts: watts)
+        let stageBefore = steering.truth?.stage
         let decision = plan.decide(reading: reading, now: wall, calendar: .current, minutesToFill: minutes)
         if plan != steering { steering = plan }
+        truthNotices = []
+        if let done = plan.truthJustDone {
+            Diary.note("Truth run finished: health \(done.before) % before, \(done.after) % after")
+            truthNotices.append(Notice(kind: .truthStep, text: "Truth run done. Health \(done.before) % before, \(done.after) % now. Your level counts again."))
+        } else if let stage = plan.truth?.stage, stage != stageBefore, stageBefore != nil {
+            Diary.note("Truth run: step \(stage.number) of 4, \(stage.title)")
+            if stage == .drain {
+                let text = reading.plugged ? "Step 3 of 4: unplug now and use the Mac on battery down to \(TruthRun.lowEnd) %."
+                                           : "Step 3 of 4: keep using the Mac on battery down to \(TruthRun.lowEnd) %."
+                truthNotices.append(Notice(kind: .truthStep, text: text))
+            }
+            if stage == .refill { truthNotices.append(Notice(kind: .truthStep, text: "Step 4 of 4: plug in now and charge to 100 % again.")) }
+        } else if stageBefore != nil, plan.truth == nil, plan.truthJustDone == nil {
+            Diary.note("Truth run given up after a week")
+            truthNotices.append(Notice(kind: .truthStep, text: "Truth run given up: not finished within a week. Your level counts again; start a new one whenever you like."))
+        }
+        truthDue = plan.truth == nil && TruthRun.due(last: plan.truthLast, firstSeen: plan.firstSeen, now: wall)
         if phase != decision.phase {
             phase = decision.phase
             if live { Diary.note("Now: \(Self.words(decision.phase)), limit wanted \(decision.limit) %") }
@@ -219,12 +265,14 @@ final class AppModel: ObservableObject {
         keepLimit(decision.limit)
 
         left = TimeLeft.answer(reading, steady: steady, target: hold.supported ? hold.limit : 100)
-        coach = Coach.line(reading: reading, hold: hold, phase: phase, charger: chargerVerdict, left: left, clock: Clock.words)
+        coach = Coach.line(reading: reading, hold: hold, phase: phase, charger: chargerVerdict, left: left, clock: Clock.words,
+                           truth: steering.truth, truthDue: truthDue)
         let fresh = Mark(reading: reading, hold: hold)
         if fresh != mark { mark = fresh }
         guard live else { return }
         sendNotices(reading)
         keepLowPower(reading)
+        keepLight(reading)
         keepWake()
         if panelOpen ? wall - lastAppsLook >= 20 : wall - lastAppsLook >= 120 { lookAtApps() }
         if wall - lastOthersLook >= 300 { lookAtOthers() }
@@ -238,6 +286,7 @@ final class AppModel: ObservableObject {
         case .fullByWaiting(let deadline, let start): return "full by \(Clock.words(deadline)), filling from \(Clock.words(start))"
         case .fullByFilling(let deadline): return "filling to be full by \(Clock.words(deadline))"
         case .heatPause: return "fill paused for heat"
+        case .truthRun(let stage): return "truth run, step \(stage.number) of 4 (\(stage.title))"
         }
     }
 
@@ -337,6 +386,25 @@ final class AppModel: ObservableObject {
         steering = plan
         tick()
     }
+    /// The truth run: one full round so the battery's count stays honest. Start and Stop.
+    func startTruthRun() {
+        guard let reading else { return }
+        var plan = steering
+        plan.truth = TruthRun(now: now, healthBefore: Health.percent(reading))
+        plan.fillOnceSince = nil
+        steering = plan
+        lastSetAsk = 0; limitRetryAfter = 0
+        Diary.note("Truth run started at \(Words.percent(reading.level)), health \(Health.percent(reading)) %")
+        tick()
+    }
+    func stopTruthRun() {
+        var plan = steering
+        plan.truth = nil
+        steering = plan
+        lastSetAsk = 0; limitRetryAfter = 0
+        Diary.note("Truth run stopped by hand")
+        tick()
+    }
     /// The "full by" moment that counts now, if any.
     var fullByMoment: Double? { steering.holdOn ? steering.deadline(now: now, calendar: .current) : nil }
 
@@ -346,6 +414,7 @@ final class AppModel: ObservableObject {
         var fresh = memory
         var due = NoticeRules.step(&fresh, reading: reading, hold: hold, phase: phase, charger: chargerVerdict, now: now, on: noticesOn)
         due += NoticeRules.others(&fresh, batteries: others, now: now, on: noticesOn)
+        due += truthNotices.filter { noticesOn.contains($0.kind) }
         if fresh != memory { memory = fresh; save(fresh, key: Keys.memory) }
         for notice in due {
             Diary.note("Notice: \(notice.kind.title) — \(notice.text)")
@@ -386,6 +455,38 @@ final class AppModel: ObservableObject {
             // Remembered only once the helper has really done it; otherwise tried again in five minutes.
             if fine { UserDefaults.standard.set(after, forKey: Keys.weSwitchedLowPower) } else { self.lowPowerRetryAfter = self.now + 300 }
         }
+    }
+
+    /// The charger light: amber while filling, green once your level is reached, the Mac's own when unplugged.
+    /// Sent only when it changes; a light the Mac changed itself (on a new plug-in) is sent again.
+    private func keepLight(_ reading: Reading) {
+        guard chargerLight, helperInstalled, helperChecked, !helperOld, !lightBusy, now >= lightRetryAfter else { return }
+        let reached = hold.holding(reading) || reading.full || (reading.plugged && !reading.charging && reading.level >= hold.limit - Hold.slack)
+        let wanted = ChargerLight.code(plugged: reading.plugged, charging: reading.charging, levelReached: reached,
+                                       hot: Heat.level(reading.temperature) == .hot)
+        if wasPluggedForLight != reading.plugged { wasPluggedForLight = reading.plugged; if reading.plugged { lightSent = nil } }
+        guard wanted != lightSent else { return }
+        lightBusy = true
+        helper.setChargerLight(wanted) { [weak self] fine, text in
+            guard let self else { return }
+            self.lightBusy = false
+            if fine { self.lightSent = wanted } else { self.lightRetryAfter = self.now + 300 }
+            Diary.note("Charger light \(wanted): " + (fine ? "set" : "did not work (\(text))"))
+        }
+    }
+    private var wasPluggedForLight: Bool?
+
+    /// The Mac decides the light again: when the switch goes off, and when the app quits.
+    private func giveLightBack(wait: Bool = false) {
+        guard helperInstalled, !helperOld, lightSent != ChargerLight.system || wait else { return }
+        var answered = false
+        helper.setChargerLight(ChargerLight.system) { [weak self] fine, _ in
+            answered = true
+            if fine { self?.lightSent = ChargerLight.system }
+        }
+        // On quit: let the answer arrive (it comes on the main thread), at most 2 seconds.
+        let until = Date().addingTimeInterval(2)
+        while wait, !answered, Date() < until { RunLoop.current.run(until: Date().addingTimeInterval(0.05)) }
     }
 
     /// A Mac asleep cannot begin a fill: the helper wakes it at the right moment.
@@ -458,12 +559,13 @@ final class AppModel: ObservableObject {
     }
 
     /// The app that uses the most energy right now, as the coach would name it; nil when nothing stands out.
-    static func hungriestNow() -> String? {
+    static func hungriestNow() -> (pick: String?, list: [HungryApp]) {
         guard let data = run("/usr/bin/top", ["-l", "2", "-s", "1", "-n", "20", "-o", "power", "-stats", "pid,power"]),
-              let text = String(data: data, encoding: .utf8) else { return nil }
-        return Hungriest.pick(Hungriest.parse(top: text).compactMap { row in
+              let text = String(data: data, encoding: .utf8) else { return (nil, []) }
+        let rows = Hungriest.parse(top: text).compactMap { row in
             path(of: row.pid).map { (name: Hungriest.appName(path: $0), energy: row.energy) }
-        })
+        }
+        return (Hungriest.pick(rows), Hungriest.top(rows).map { HungryApp(name: $0.name, energy: $0.energy) })
     }
 
     func lookAtApps() {
@@ -471,10 +573,11 @@ final class AppModel: ObservableObject {
         lookingAtApps = true
         lastAppsLook = now
         DispatchQueue.global(qos: .utility).async {
-            let name = Self.hungriestNow()
+            let found = Self.hungriestNow()
             DispatchQueue.main.async {
                 self.lookingAtApps = false
-                if self.hungriest != name { self.hungriest = name }
+                if self.hungriest != found.pick { self.hungriest = found.pick }
+                if self.hungryList != found.list { self.hungryList = found.list }
             }
         }
     }
@@ -512,7 +615,7 @@ final class AppModel: ObservableObject {
         // the fill carries on when the app is opened again.
         var filling = false
         switch phase {
-        case .fillOnce, .fullByFilling: filling = true
+        case .fillOnce, .fullByFilling, .truthRun: filling = true
         default: break
         }
         if filling, steering.holdOn, hold.supported, hold.limit != steering.level {
@@ -521,6 +624,7 @@ final class AppModel: ObservableObject {
             confirmed = trouble == nil ? after.limit : nil
             Diary.note("Quit during a fill; charge limit back to \(after.limit) %" + (trouble.map { " (\($0))" } ?? ""))
         }
+        if chargerLight, lightSent != ChargerLight.system || lightBusy { giveLightBack(wait: true) }
         Diary.note("Quit; the Mac's charge limit stays at \(hold.limit) %")
         Diary.finish()
     }
@@ -556,6 +660,7 @@ final class AppModel: ObservableObject {
         model.hold = Hold(supported: true, limit: 80)
         model.phase = .holding
         model.hungriest = "Photos"
+        model.hungryList = [HungryApp(name: "Photos", energy: 42), HungryApp(name: "Safari", energy: 11), HungryApp(name: "Mail", energy: 3)]
         model.others = [OtherBattery(name: "AirPods Pro", kind: .headphones, parts: [("L", 82), ("R", 80), ("Case", 64)]),
                         OtherBattery(name: "Magic Keyboard", kind: .keyboard, parts: [("", 71)])]
         switch kind {
@@ -579,6 +684,16 @@ final class AppModel: ObservableObject {
         case .fullBy:
             model.phase = .fullByWaiting(deadline: wall + 9 * 3600, start: wall + 8 * 3600)
             var plan = Steering(); plan.fullByOnce = wall + 9 * 3600; model.steering = plan
+        case .truthRun:
+            reading.level = 63; reading.plugged = false; reading.battery = -19; reading.chargerGives = 0; reading.macUses = 19
+            reading.charger = nil; reading.insideNow = 4500
+            model.hold = Hold(supported: true, limit: 100)
+            var run = TruthRun(now: wall - 3 * 3600, healthBefore: 91); run.stage = .drain; run.since = wall - 3600
+            var plan = Steering(); plan.truth = run; model.steering = plan
+            model.phase = .truthRun(.drain)
+        case .truthDue:
+            var plan = Steering(); plan.truthLast = TruthRun.Result(at: wall - 120 * 86400, before: 90, after: 91); model.steering = plan
+            model.truthDue = true
         }
         model.reading = reading
         model.flow = Flow(reading)
@@ -602,10 +717,18 @@ final class AppModel: ObservableObject {
         }
         model.left = TimeLeft.answer(reading, steady: reading.battery, target: model.hold.limit)
         model.chargerVerdict = ChargerCheck.verdict(reading, steadyBattery: reading.battery)
-        model.coach = Coach.line(reading: reading, hold: model.hold, phase: model.phase, charger: model.chargerVerdict, left: model.left, clock: Clock.words)
+        model.coach = Coach.line(reading: reading, hold: model.hold, phase: model.phase, charger: model.chargerVerdict, left: model.left, clock: Clock.words,
+                                 truth: model.steering.truth, truthDue: model.truthDue)
         model.mark = Mark(reading: reading, hold: model.hold)
         model.helperInstalled = true
         return model
     }
-    enum SampleKind: String, CaseIterable { case holding, charging, onBattery, low, hot, fillOnce, fullBy }
+    enum SampleKind: String, CaseIterable { case holding, charging, onBattery, low, hot, fillOnce, fullBy, truthRun, truthDue }
+}
+
+/// One of the hungriest apps: its name and the Mac's own energy figure ("energy impact").
+struct HungryApp: Equatable, Identifiable {
+    var id: String { name }
+    let name: String
+    let energy: Double
 }

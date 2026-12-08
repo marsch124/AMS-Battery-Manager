@@ -117,12 +117,22 @@ for tag in ("day", "night"):
 
     save(shot("graph-point"), "graphs")
 
-    # Settings: tabs, General, Your level, Full by, Notices, Low Power Mode, Small graph, Health history, foot.
+    # Settings: tabs, General, Your level, Full by, Truth run, Notices, Low Power Mode, Small graph, Health history, foot.
     settings = shot("settings-settings")
     b = blocks(settings)
     assert len(b) >= 8, f"settings blocks: {len(b)}"
     save(cut(settings, b[:3]), "settings")
-    save(cut(settings, [b[4]]), "notices")
-    save(cut(settings, [b[5]]), "lowpower")
+    save(cut(settings, [b[5]]), "notices")
+    save(cut(settings, [b[6]]), "lowpower")
+
+    # A tile opened: what it means and what to do (the tiles and the box under them).
+    opened = shot("panel-explain-heat")
+    b = blocks(opened)
+    save(cut(opened, [b[5], b[6], b[7]]), "explain")
+
+    # The truth run: the coach line and the hold card with its four steps.
+    truth = shot("panel-truthRun")
+    b = blocks(truth)
+    save(cut(truth, [b[1], b[4]]), "truthRun")
 
 print("guide pictures in", out)

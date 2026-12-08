@@ -190,6 +190,26 @@ final class PowerWriter {
     }
 }
 
+/// The light on the charger cable. One key, four codes, nothing else.
+enum ChargerLightWriter {
+    static func set(_ code: Int) -> (Bool, String) {
+        guard HelperInfo.lightCodes.contains(code) else {
+            HelperLog.note("Charger light refused: code \(code) is not allowed")
+            return (false, "that light code is not allowed")
+        }
+        guard let smc = SMC(), smc.exists(HelperInfo.lightKey) else {
+            HelperLog.note("Charger light refused: this Mac has no \(HelperInfo.lightKey)")
+            return (false, "this Mac has no charger light key")
+        }
+        let result = smc.write(HelperInfo.lightKey, bytes: [UInt8(code)])
+        let after = smc.read(HelperInfo.lightKey)?.bytes.first
+        // Given back (0): the Mac shows its own colour at once, so the key reads that colour, not 0.
+        let stands = result == 0 && (code == 0 || after == UInt8(code))
+        HelperLog.note("Charger light \(code): " + (stands ? "done" : "failed (write \(result.map(String.init) ?? "refused"), read back \(after.map(String.init) ?? "none"))"))
+        return (stands, stands ? "" : "the Mac did not hold the light code")
+    }
+}
+
 final class Service: NSObject, NSXPCListenerDelegate, BatteryHelperProtocol {
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
         connection.exportedInterface = NSXPCInterface(with: BatteryHelperProtocol.self)
@@ -217,6 +237,13 @@ final class Service: NSObject, NSXPCListenerDelegate, BatteryHelperProtocol {
     func scheduleWake(_ at: Date, reply: @escaping (Bool, String) -> Void) {
         PowerWriter.shared.queue.async {
             let answer = PowerWriter.shared.scheduleWake(at)
+            reply(answer.0, answer.1)
+        }
+    }
+
+    func setChargerLight(_ code: Int, reply: @escaping (Bool, String) -> Void) {
+        PowerWriter.shared.queue.async {
+            let answer = ChargerLightWriter.set(code)
             reply(answer.0, answer.1)
         }
     }

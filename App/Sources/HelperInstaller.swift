@@ -74,7 +74,7 @@ enum HelperInstaller {
         }
         Diary.note("Helper install asked for (version \(HelperInfo.version))")
         asAdministrator(installScript(tool: tool),
-                        prompt: "AMS Battery Manager wants to add its small helper, so it can switch Low Power Mode by itself and wake the Mac for Full by.") { outcome in
+                        prompt: "AMS Battery Manager wants to add its small helper, so it can switch Low Power Mode by itself and wake the Mac for Full by and set the charger light.") { outcome in
             Diary.note("Helper install: \(outcome)")
             done(outcome)
         }

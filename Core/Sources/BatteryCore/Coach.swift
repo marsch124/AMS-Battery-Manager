@@ -10,8 +10,10 @@ public struct Coach: Equatable {
     public init(tone: Tone, text: String) { self.tone = tone; self.text = text }
 
     /// `clock`: writes a moment as "07:00".
+    /// `truth`: the truth run on now; `truthDue`: a truth run is due.
     public static func line(reading: Reading, hold: Hold, phase: Steering.Phase, charger: ChargerCheck.Verdict,
-                            left: TimeLeft.Answer, clock: (Double) -> String) -> Coach {
+                            left: TimeLeft.Answer, clock: (Double) -> String,
+                            truth: TruthRun? = nil, truthDue: Bool = false) -> Coach {
         let degrees = reading.temperature.map { Words.degrees($0) } ?? ""
         let heat = Heat.level(reading.temperature)
         if heat == .hot {
@@ -20,6 +22,11 @@ public struct Coach: Equatable {
             }
             return Coach(tone: .harm, text: reading.charging ? "Hot (\(degrees)) while charging. Give the Mac air, or unplug for a while."
                                                               : "The battery is hot (\(degrees)). Give the Mac some air.")
+        }
+        if case .truthRun = phase, let run = truth {
+            let waiting = (run.stage == .drain && reading.plugged) || (run.stage == .refill && !reading.plugged)
+                || (run.stage == .fill && !reading.plugged)
+            return Coach(tone: waiting ? .note : .fine, text: run.words(reading, clock: clock))
         }
         if !reading.plugged, reading.level <= 10 { return Coach(tone: .harm, text: "Nearly empty. Plug in now.") }
         if !reading.plugged, reading.level <= LowPowerRule.level { return Coach(tone: .note, text: "Getting low. Plug in when you can.") }
@@ -34,11 +41,14 @@ public struct Coach: Equatable {
             return Coach(tone: .fine, text: "Filling up, to be full by \(clock(deadline)).")
         case .fullByWaiting(let deadline, let start):
             return Coach(tone: .fine, text: "Holding at \(hold.limit) % until \(clock(start)), then filling up for \(clock(deadline)).")
-        case .off, .holding:
+        case .off, .holding, .truthRun:
             break
         }
         if reading.plugged {
-            if hold.holding(reading) { return Coach(tone: .fine, text: "Holding at \(hold.limit) %. All fine.") }
+            if hold.holding(reading) {
+                if truthDue { return Coach(tone: .note, text: "Holding at \(hold.limit) %. A truth run is due: start it under Your level.") }
+                return Coach(tone: .fine, text: "Holding at \(hold.limit) %. All fine.")
+            }
             if phase == .off || hold.limit >= 100 {
                 if !hold.supported { return Coach(tone: .fine, text: "Charging to 100 %. This Mac has no charge limit to hold a level.") }
                 if reading.level >= 95 { return Coach(tone: .note, text: "Full and at the plug. Holding a level is kinder to the battery.") }
