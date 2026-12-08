@@ -2,6 +2,7 @@ import AppKit
 import BatteryCore
 import Combine
 import Darwin
+import IOKit.ps
 import UserNotifications
 
 /// Everything the app knows and does: reads the battery, keeps the Mac's charge limit where you want it,
@@ -151,8 +152,29 @@ final class AppModel: ObservableObject {
         center.addObserver(self, selector: #selector(woke), name: NSWorkspace.didWakeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(powerStateChanged),
                                                name: .NSProcessInfoPowerStateDidChange, object: nil)
+        watchPowerSource()
         tick()
         retime()
+    }
+
+    /// The Mac tells the app the moment the charger goes in or out (0.6.1), so the big battery screen comes at once
+    /// instead of at the next 15-second look.
+    private func watchPowerSource() {
+        let me = Unmanaged.passUnretained(self).toOpaque()
+        guard let source = IOPSNotificationCreateRunLoopSource({ context in
+            guard let context else { return }
+            let model = Unmanaged<AppModel>.fromOpaque(context).takeUnretainedValue()
+            DispatchQueue.main.async { model.powerSourceChanged() }
+        }, me)?.takeRetainedValue() else { return }
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .defaultMode)
+    }
+    private var lastSourceTick = 0.0
+    private func powerSourceChanged() {
+        // The Mac sends several of these in a row; one look per half second is enough.
+        let wall = Date().timeIntervalSince1970
+        guard wall - lastSourceTick > 0.5 else { return }
+        lastSourceTick = wall
+        tick()
     }
 
     // MARK: Keeping things

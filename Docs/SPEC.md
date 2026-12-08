@@ -54,6 +54,8 @@ Before 0.3: plain most of the time, green while the Mac held your level, amber w
 
 **0.6:** the power river (`RiverView`, the panel's own) under the today line, moving unless Reduce motion (`splashRiver`). The splash is a `LiveSplash` that observes `AppModel`, so figures update; while it shows, `AppModel.splashOpen` makes the clock read every 2 s (as with the panel open). Also shown when the level drops under 20 % on battery (`SplashRule.showOnLow`: previous level ≥ 20, now < 20, unplugged, not on the first reading; switch Settings › General › Big battery under 20 %, `splashOnLow`, default on; re-arms only when the level is back at 20 % or more, and not within 10 minutes of the last one (`lowGap`, against a 20/19 wobble). Live today low/high are kept around the level). Diary line "under 20 %". Test `CoachTests.testSplashOnLow`.
 
+**0.6.1:** `AppModel.watchPowerSource` adds an `IOPSNotificationCreateRunLoopSource` on the main run loop; each power-source change calls `tick()` at once (at most one per 0.5 s), so plug-in/unplug is seen within a moment instead of at the next 15 s tick.
+
 **Hover text** (tooltip, also the accessibility label "Battery …"): parts joined with " · ":
 - the level, "58 %";
 - then one of: "holding at 80 %" (when the Mac is holding) · "charging +52 W" · "at the plug" · "on battery −17 W";

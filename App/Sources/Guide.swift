@@ -191,6 +191,12 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.6.1", date: "8 December 2026", groups: [
+            NewsGroup(title: "Fixed", items: [
+                "The big battery screen now comes the moment you plug in the charger. Before, it waited for the app's next look at the battery, which came every 15 seconds, so it could take up to 15 seconds.",
+                "The same goes for the menu bar mark and the panel: they change as soon as the charger goes in or out.",
+            ]),
+        ]),
         NewsEntry(version: "0.6", date: "8 December 2026", groups: [
             NewsGroup(title: "New", items: [
                 "The big battery screen now shows the power river under your level: charger, Mac and battery with their watts, and the sparks of current running along the streams, the same as on top of the panel.",
