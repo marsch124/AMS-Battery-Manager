@@ -140,6 +140,14 @@ public enum SplashRule {
         wasPlugged == false && plugged && secondsSinceLast > plugGap
     }
 
+    /// True when the charger was just pulled out (plugged before, unplugged now), at most once in 30 seconds (0.6.2).
+    public static func showOnUnplug(wasPlugged: Bool?, plugged: Bool, secondsSinceLast: Double) -> Bool {
+        wasPlugged == true && !plugged && secondsSinceLast > plugGap
+    }
+
+    /// How long the screen stays (0.6.2: 8 s, was 3.5), so the charger's watts have time to come in.
+    public static let showFor: Double = 8
+
     /// Under this level the big battery screen shows once (0.6).
     public static let lowLine = 20
     /// ... and not again within 10 minutes, so a level wobbling between 20 and 19 % does not flash it again and again.

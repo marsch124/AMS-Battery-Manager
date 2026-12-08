@@ -56,6 +56,8 @@ Before 0.3: plain most of the time, green while the Mac held your level, amber w
 
 **0.6.1:** `AppModel.watchPowerSource` adds an `IOPSNotificationCreateRunLoopSource` on the main run loop; each power-source change calls `tick()` at once (at most one per 0.5 s), so plug-in/unplug is seen within a moment instead of at the next 15 s tick.
 
+**0.6.2:** shown for `SplashRule.showFor` = 8 s (was 3.5). Also on unplugging (`SplashRule.showOnUnplug`: plugged before, unplugged now, not the first reading, > 30 s since the last unplug screen; switch Settings › General › Big battery when you unplug, `splashOnUnplug`, default on; checked before the plug-in rule in `plugChanged`). Esc closes it: while it shows, a Carbon hot key on Escape (no modifiers, `RegisterEventHotKey`, signature "AMSB") is registered and removed again in `close()` — no Accessibility permission needed; Esc in other apps is swallowed only while the screen shows. Last line "Closes by itself. Press Esc or click to close now." Test `CoachTests.testSplashOnUnplug`.
+
 **Hover text** (tooltip, also the accessibility label "Battery …"): parts joined with " · ":
 - the level, "58 %";
 - then one of: "holding at 80 %" (when the Mac is holding) · "charging +52 W" · "at the plug" · "on battery −17 W";

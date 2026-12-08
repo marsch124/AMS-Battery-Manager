@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import BatteryCore
 import SwiftUI
 
@@ -46,7 +47,7 @@ struct SplashView: View {
                     .accessibilityIdentifier("splashRiver")
             }
             Text(coach).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Text("Closes by itself. Click to close now.").font(.caption).foregroundStyle(.tertiary)
+            Text("Closes by itself. Press Esc or click to close now.").font(.caption).foregroundStyle(.tertiary)
         }
         .padding(.horizontal, 28)
         .padding(.vertical, 20)
@@ -113,6 +114,11 @@ final class SplashController {
     static let plugKey = "splashOnPlug"
     static var wantedOnPlug: Bool { UserDefaults.standard.object(forKey: plugKey) as? Bool ?? true }
     private var lastPlugShown = 0.0
+    private var lastUnplugShown = 0.0
+    static let unplugKey = "splashOnUnplug"
+    static var wantedOnUnplug: Bool { UserDefaults.standard.object(forKey: unplugKey) as? Bool ?? true }
+    private var escKey: EventHotKeyRef?
+    private var escHandler: EventHandlerRef?
     private var lastLowShown = 0.0
     static let lowKey = "splashOnLow"
     static var wantedOnLow: Bool { UserDefaults.standard.object(forKey: lowKey) as? Bool ?? true }
@@ -123,9 +129,15 @@ final class SplashController {
 
     /// On plugging in (0.5): when the charger was just plugged in, at most once in 30 seconds.
     func plugChanged(wasPlugged: Bool?, model: AppModel) {
-        guard Self.wantedOnPlug, let reading = model.reading else { return }
+        guard let reading = model.reading else { return }
         let now = Date().timeIntervalSince1970
-        guard SplashRule.showOnPlug(wasPlugged: wasPlugged, plugged: reading.plugged, secondsSinceLast: now - lastPlugShown) else { return }
+        // Pulled out (0.6.2): the river then runs from the battery to the Mac.
+        if Self.wantedOnUnplug, SplashRule.showOnUnplug(wasPlugged: wasPlugged, plugged: reading.plugged, secondsSinceLast: now - lastUnplugShown) {
+            lastUnplugShown = now
+            present(model: model, reading: reading, why: "unplugged")
+            return
+        }
+        guard Self.wantedOnPlug, SplashRule.showOnPlug(wasPlugged: wasPlugged, plugged: reading.plugged, secondsSinceLast: now - lastPlugShown) else { return }
         lastPlugShown = now
         present(model: model, reading: reading, why: "plugged in")
     }
@@ -177,8 +189,9 @@ final class SplashController {
         self.panel = panel
         self.model = model
         model.splashOpen = true
+        catchEscape()
         NSAnimationContext.runAnimationGroup { $0.duration = 0.25; panel.animator().alphaValue = 1 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self, weak panel] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + SplashRule.showFor) { [weak self, weak panel] in
             guard let self, let panel, self.panel === panel else { return }
             self.close()
         }
@@ -189,9 +202,35 @@ final class SplashController {
         guard let panel else { return }
         self.panel = nil
         model?.splashOpen = false
+        releaseEscape()
         panel.ignoresMouseEvents = true
         NSAnimationContext.runAnimationGroup({ $0.duration = 0.4; panel.animator().alphaValue = 0 },
                                             completionHandler: { panel.orderOut(nil) })
+    }
+}
+
+extension SplashController {
+    /// Esc closes the screen (0.6.2). The screen never takes the keyboard, so Esc is caught for the whole Mac,
+    /// only while the screen shows; then it is given back at once.
+    fileprivate func catchEscape() {
+        guard escKey == nil else { return }
+        var kind = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        let me = Unmanaged.passUnretained(self).toOpaque()
+        InstallEventHandler(GetApplicationEventTarget(), { _, _, context in
+            guard let context else { return noErr }
+            let controller = Unmanaged<SplashController>.fromOpaque(context).takeUnretainedValue()
+            DispatchQueue.main.async { controller.close() }
+            return noErr
+        }, 1, &kind, me, &escHandler)
+        let id = EventHotKeyID(signature: OSType(0x414D5342), id: 1)   // "AMSB"
+        RegisterEventHotKey(UInt32(kVK_Escape), 0, id, GetApplicationEventTarget(), 0, &escKey)
+    }
+
+    fileprivate func releaseEscape() {
+        if let escKey { UnregisterEventHotKey(escKey) }
+        if let escHandler { RemoveEventHandler(escHandler) }
+        escKey = nil
+        escHandler = nil
     }
 }
 

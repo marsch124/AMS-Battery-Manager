@@ -61,10 +61,10 @@ enum Guide {
             "Under 20 % your level stands in red next to it, for example 14%.",
         ])),
         GuidePart(title: "The start screen", symbol: "battery.100percent", part: .pages, picture: "guide-splash", lines: lines([
-            "When the app starts, when you plug in the charger, and once when the level drops under 20 %, a very large battery shows your level for 3.5 seconds.",
+            "When the app starts, when you plug in or pull out the charger, and once when the level drops under 20 %, a very large battery shows your level for 8 seconds.",
             "Under the figure: today's lowest and highest level, then the power river with its sparks running, as in the panel.",
-            "Same colours and signs as the menu bar mark; click it to close it sooner.",
-            "Three switches in Settings › General: Start screen, Big battery when you plug in, Big battery under 20 %.",
+            "Same colours and signs as the menu bar mark; press Esc or click it to close it sooner.",
+            "Four switches in Settings › General: Start screen, Big battery when you plug in, when you unplug, under 20 %.",
         ])),
         GuidePart(title: "The panel", symbol: "rectangle.grid.1x2.fill", part: .pages, picture: "guide-panel", lines: lines([
             "The top line says in a few words how the battery is doing.",
@@ -191,6 +191,17 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.6.2", date: "8 December 2026", groups: [
+            NewsGroup(title: "New", items: [
+                "The big battery screen also shows when you pull out the charger: the river then runs from the battery to the Mac, with the watts it now uses.",
+                "New switch in Settings › General: Big battery when you unplug (on). Not again within 30 seconds, so a loose cable does not flash it.",
+                "Esc closes the big battery screen at once. Esc is only caught while the screen shows; then it works as before in every app.",
+            ]),
+            NewsGroup(title: "Changed", items: [
+                "The big battery screen stays 8 seconds, was 3.5, so the charger's watts have time to show after you plug in.",
+                "Its last line now reads \"Closes by itself. Press Esc or click to close now.\"",
+            ]),
+        ]),
         NewsEntry(version: "0.6.1", date: "8 December 2026", groups: [
             NewsGroup(title: "Fixed", items: [
                 "The big battery screen now comes the moment you plug in the charger. Before, it waited for the app's next look at the battery, which came every 15 seconds, so it could take up to 15 seconds.",

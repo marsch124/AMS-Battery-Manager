@@ -87,6 +87,12 @@ final class CoachTests: XCTestCase {
         XCTAssertFalse(SplashRule.showOnPlug(wasPlugged: true, plugged: true, secondsSinceLast: 999))
         XCTAssertFalse(SplashRule.showOnPlug(wasPlugged: true, plugged: false, secondsSinceLast: 999))  // unplugging
     }
+    func testSplashOnUnplug() {
+        XCTAssertTrue(SplashRule.showOnUnplug(wasPlugged: true, plugged: false, secondsSinceLast: 999))
+        XCTAssertFalse(SplashRule.showOnUnplug(wasPlugged: true, plugged: false, secondsSinceLast: 10))  // loose cable
+        XCTAssertFalse(SplashRule.showOnUnplug(wasPlugged: nil, plugged: false, secondsSinceLast: 999))  // first reading
+        XCTAssertFalse(SplashRule.showOnUnplug(wasPlugged: false, plugged: true, secondsSinceLast: 999)) // plugging in
+    }
     func testSplashOnLow() {
         XCTAssertTrue(SplashRule.showOnLow(wasLevel: 20, level: 19, plugged: false))
         XCTAssertFalse(SplashRule.showOnLow(wasLevel: 19, level: 18, plugged: false))  // already under
