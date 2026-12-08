@@ -61,9 +61,10 @@ enum Guide {
             "Under 20 % your level stands in red next to it, for example 14%.",
         ])),
         GuidePart(title: "The start screen", symbol: "battery.100percent", part: .pages, picture: "guide-splash", lines: lines([
-            "When the app starts, a very large battery shows your level for 3.5 seconds.",
+            "When the app starts, and each time you plug in the charger, a very large battery shows your level for 3.5 seconds.",
+            "Under the figure: today's lowest and highest level.",
             "Same colours and signs as the menu bar mark; click it to close it sooner.",
-            "Switch it off in Settings › General › Start screen.",
+            "Two switches in Settings › General: Start screen, and Big battery when you plug in.",
         ])),
         GuidePart(title: "The panel", symbol: "rectangle.grid.1x2.fill", part: .pages, picture: "guide-panel", lines: lines([
             "The top line says in a few words how the battery is doing.",
@@ -189,6 +190,13 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.5", date: "8 December 2026", groups: [
+            NewsGroup(title: "New", items: [
+                "The big battery screen now also shows each time you plug in the charger, so you see your level at a glance. At most once in 30 seconds, so a loose cable does not flash it again and again.",
+                "Under the big figure: today's lowest and highest level since midnight, for example Today 21 to 80 %.",
+                "A new switch in Settings › General: Big battery when you plug in, on at first.",
+            ]),
+        ]),
         NewsEntry(version: "0.4", date: "8 December 2026", groups: [
             NewsGroup(title: "New", items: [
                 "Under 20 % your level stands as a red figure next to the battery in the menu bar, for example 14%. From 20 % up it is gone again, so the bar stays calm.",

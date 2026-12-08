@@ -127,3 +127,16 @@ public struct Mark: Equatable {
         return parts.joined(separator: " · ")
     }
 }
+
+/// When the big battery screen shows (0.4 at start, 0.5 also on plugging in).
+public enum SplashRule {
+    /// At start: not again within 10 minutes, so an automatic restart does not show it each time.
+    public static let startGap: Double = 600
+    /// On plugging in: not again within 30 seconds, so a loose cable does not flash it again and again.
+    public static let plugGap: Double = 30
+
+    /// True when the charger was just plugged in (unplugged before, plugged now) and the last plug-in screen is long enough ago.
+    public static func showOnPlug(wasPlugged: Bool?, plugged: Bool, secondsSinceLast: Double) -> Bool {
+        wasPlugged == false && plugged && secondsSinceLast > plugGap
+    }
+}

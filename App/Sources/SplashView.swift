@@ -7,6 +7,9 @@ struct SplashView: View {
     let mark: Mark
     let level: Int
     let coach: String
+    /// Today's lowest and highest level (0.5), if known.
+    var low: Int? = nil
+    var high: Int? = nil
     var still = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var breathe = false
@@ -28,6 +31,12 @@ struct SplashView: View {
                 .monospacedDigit()
                 .foregroundStyle(colour)
                 .accessibilityIdentifier("splashLevel")
+            if let low, let high {
+                Label("Today \(low) to \(high) %", systemImage: "arrow.up.arrow.down")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Color(nsColor: Ink.barGreen))
+                    .accessibilityIdentifier("splashToday")
+            }
             Text(coach).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Text("Closes by itself. Click to close now.").font(.caption).foregroundStyle(.tertiary)
         }
@@ -80,21 +89,39 @@ struct SplashView: View {
 final class SplashController {
     static let key = "splashAtStart"
     static var wanted: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+    static let plugKey = "splashOnPlug"
+    static var wantedOnPlug: Bool { UserDefaults.standard.object(forKey: plugKey) as? Bool ?? true }
+    private var lastPlugShown = 0.0
 
     private var panel: NSPanel?
     private static let lastShownKey = "splashLastShown"
 
-    /// Not again within 10 minutes: an automatic restart by the keeper should not pop it up each time.
+    /// On plugging in (0.5): when the charger was just plugged in, at most once in 30 seconds.
+    func plugChanged(wasPlugged: Bool?, model: AppModel) {
+        guard Self.wantedOnPlug, let reading = model.reading else { return }
+        let now = Date().timeIntervalSince1970
+        guard SplashRule.showOnPlug(wasPlugged: wasPlugged, plugged: reading.plugged, secondsSinceLast: now - lastPlugShown) else { return }
+        lastPlugShown = now
+        present(model: model, reading: reading, why: "plugged in")
+    }
+
+    /// At start: not again within 10 minutes, so an automatic restart by the keeper does not pop it up each time.
     func show(model: AppModel, retry: Bool = true) {
         let last = UserDefaults.standard.double(forKey: Self.lastShownKey)
-        guard panel == nil, Date().timeIntervalSince1970 - last > 600 else { return }
+        guard panel == nil, Date().timeIntervalSince1970 - last > SplashRule.startGap else { return }
         guard let reading = model.reading else {
             // The first reading can take a moment: one more try.
             if retry { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.show(model: model, retry: false) } }
             return
         }
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.lastShownKey)
-        let view = SplashView(mark: Mark(reading: reading, hold: model.hold), level: reading.level, coach: model.coach.text)
+        present(model: model, reading: reading, why: "start")
+    }
+
+    private func present(model: AppModel, reading: Reading, why: String) {
+        if panel != nil { close() }
+        let view = SplashView(mark: Mark(reading: reading, hold: model.hold), level: reading.level, coach: model.coach.text,
+                              low: reading.lowToday, high: reading.highToday)
             .onTapGesture { [weak self] in self?.close() }
         let host = FirstClickHostingView(rootView: view)
         host.frame.size = host.fittingSize
@@ -116,8 +143,11 @@ final class SplashController {
         panel.orderFrontRegardless()
         self.panel = panel
         NSAnimationContext.runAnimationGroup { $0.duration = 0.25; panel.animator().alphaValue = 1 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self] in self?.close() }
-        Diary.note("Start screen shown (\(reading.level) %)")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self, weak panel] in
+            guard let self, let panel, self.panel === panel else { return }
+            self.close()
+        }
+        Diary.note("Start screen shown (\(why), \(reading.level) %)")
     }
 
     func close() {

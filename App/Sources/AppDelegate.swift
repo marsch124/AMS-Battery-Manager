@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import BatteryCore
 import ServiceManagement
 import SwiftUI
@@ -22,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     private let splash = SplashController()
+    private var bag = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let arguments = CommandLine.arguments
@@ -160,6 +162,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                            name: Notification.Name("com.schabbauer.AMSBatteryManager.showRightMenu"), object: nil)
         UNUserNotificationCenter.current().delegate = self
         if !model.noticesOn.isEmpty { model.askForNotes() }
+        // The big battery screen also when the charger is plugged in (0.5).
+        model.$reading.map { $0?.plugged }.removeDuplicates().receive(on: RunLoop.main)
+            .scan((nil, nil) as (Bool?, Bool?)) { pair, now in (pair.1, now) }
+            .sink { [weak self] pair in
+                guard let self, let model = self.model, pair.1 != nil else { return }
+                self.splash.plugChanged(wasPlugged: pair.0, model: model)
+            }
+            .store(in: &bag)
         // The start screen with a very large battery, once the first reading is in (0.4).
         if SplashController.wanted {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
@@ -249,7 +259,8 @@ enum Snapshots {
             for (kind, level) in [(AppModel.SampleKind.charging, 58), (.low, 14)] {
                 let model = AppModel.sample(kind)
                 if let reading = model.reading {
-                    save(SplashView(mark: Mark(reading: reading, hold: model.hold), level: level, coach: model.coach.text, still: true)
+                    save(SplashView(mark: Mark(reading: reading, hold: model.hold), level: level, coach: model.coach.text,
+                                    low: reading.lowToday ?? level, high: reading.highToday ?? level, still: true)
                             .padding(20).background(back).environment(\.colorScheme, scheme),
                          folder.appendingPathComponent("splash-\(kind.rawValue)-\(tag).png"))
                 }

@@ -80,6 +80,13 @@ final class CoachTests: XCTestCase {
         XCTAssertNil(Mark.number(level: 20)); XCTAssertNil(Mark.number(level: 80))
         XCTAssertEqual(Mark(reading: Reading(level: 14, plugged: false), hold: Hold()).number, 14)
     }
+    func testSplashOnPlug() {
+        XCTAssertTrue(SplashRule.showOnPlug(wasPlugged: false, plugged: true, secondsSinceLast: 999))
+        XCTAssertFalse(SplashRule.showOnPlug(wasPlugged: false, plugged: true, secondsSinceLast: 10))   // loose cable
+        XCTAssertFalse(SplashRule.showOnPlug(wasPlugged: nil, plugged: true, secondsSinceLast: 999))    // first reading
+        XCTAssertFalse(SplashRule.showOnPlug(wasPlugged: true, plugged: true, secondsSinceLast: 999))
+        XCTAssertFalse(SplashRule.showOnPlug(wasPlugged: true, plugged: false, secondsSinceLast: 999))  // unplugging
+    }
     func testMarkHover() {
         let hold = Hold(limit: 80)
         let r1 = Reading(level: 80, plugged: true, charging: false)
