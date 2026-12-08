@@ -29,6 +29,8 @@ final class AppModel: ObservableObject {
     /// A few words when the Mac did not take a new level.
     @Published var limitTrouble: String?
     @Published var now: Double = Date().timeIntervalSince1970
+    /// The big battery screen is up (0.6): the river on it is live, so read as often as with the panel open.
+    @Published var splashOpen = false { didSet { if live, splashOpen != oldValue { retime(); if splashOpen { tick() } } } }
     @Published var panelOpen = false { didSet { if live, panelOpen != oldValue { retime(); if panelOpen { tick(); lookAtApps() } } } }
 
     // MARK: What you set
@@ -205,8 +207,9 @@ final class AppModel: ObservableObject {
     /// Every 2 seconds while the panel is open (the river is live), every 15 otherwise.
     private func retime() {
         timer?.invalidate()
-        let fresh = Timer(timeInterval: panelOpen ? 2 : 15, repeats: true) { [weak self] _ in self?.tick() }
-        fresh.tolerance = panelOpen ? 0.3 : 3
+        let quick = panelOpen || splashOpen
+        let fresh = Timer(timeInterval: quick ? 2 : 15, repeats: true) { [weak self] _ in self?.tick() }
+        fresh.tolerance = quick ? 0.3 : 3
         RunLoop.main.add(fresh, forMode: .common)
         timer = fresh
     }

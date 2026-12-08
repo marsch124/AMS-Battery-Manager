@@ -87,6 +87,14 @@ final class CoachTests: XCTestCase {
         XCTAssertFalse(SplashRule.showOnPlug(wasPlugged: true, plugged: true, secondsSinceLast: 999))
         XCTAssertFalse(SplashRule.showOnPlug(wasPlugged: true, plugged: false, secondsSinceLast: 999))  // unplugging
     }
+    func testSplashOnLow() {
+        XCTAssertTrue(SplashRule.showOnLow(wasLevel: 20, level: 19, plugged: false))
+        XCTAssertFalse(SplashRule.showOnLow(wasLevel: 19, level: 18, plugged: false))  // already under
+        XCTAssertFalse(SplashRule.showOnLow(wasLevel: nil, level: 15, plugged: false))  // first reading
+        XCTAssertFalse(SplashRule.showOnLow(wasLevel: 20, level: 19, plugged: true))    // at the plug
+        XCTAssertFalse(SplashRule.showOnLow(wasLevel: 25, level: 21, plugged: false))
+        XCTAssertFalse(SplashRule.showOnLow(wasLevel: 20, level: 19, plugged: false, secondsSinceLast: 120))  // wobble
+    }
     func testMarkHover() {
         let hold = Hold(limit: 80)
         let r1 = Reading(level: 80, plugged: true, charging: false)

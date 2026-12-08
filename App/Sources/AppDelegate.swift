@@ -170,6 +170,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 self.splash.plugChanged(wasPlugged: pair.0, model: model)
             }
             .store(in: &bag)
+        // ... and when the level drops under 20 % on battery (0.6).
+        model.$reading.compactMap { $0?.level }.removeDuplicates().receive(on: RunLoop.main)
+            .scan((nil, nil) as (Int?, Int?)) { pair, now in (pair.1, now) }
+            .sink { [weak self] pair in
+                guard let self, let model = self.model else { return }
+                self.splash.levelChanged(wasLevel: pair.0, model: model)
+            }
+            .store(in: &bag)
         // The start screen with a very large battery, once the first reading is in (0.4).
         if SplashController.wanted {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
@@ -260,7 +268,8 @@ enum Snapshots {
                 let model = AppModel.sample(kind)
                 if let reading = model.reading {
                     save(SplashView(mark: Mark(reading: reading, hold: model.hold), level: level, coach: model.coach.text,
-                                    low: reading.lowToday ?? level, high: reading.highToday ?? level, still: true)
+                                    low: min(reading.lowToday ?? level, level), high: max(reading.highToday ?? level, level),
+                                    flow: Flow(reading), reading: reading, still: true)
                             .padding(20).background(back).environment(\.colorScheme, scheme),
                          folder.appendingPathComponent("splash-\(kind.rawValue)-\(tag).png"))
                 }

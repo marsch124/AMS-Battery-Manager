@@ -61,10 +61,10 @@ enum Guide {
             "Under 20 % your level stands in red next to it, for example 14%.",
         ])),
         GuidePart(title: "The start screen", symbol: "battery.100percent", part: .pages, picture: "guide-splash", lines: lines([
-            "When the app starts, and each time you plug in the charger, a very large battery shows your level for 3.5 seconds.",
-            "Under the figure: today's lowest and highest level.",
+            "When the app starts, when you plug in the charger, and once when the level drops under 20 %, a very large battery shows your level for 3.5 seconds.",
+            "Under the figure: today's lowest and highest level, then the power river with its sparks running, as in the panel.",
             "Same colours and signs as the menu bar mark; click it to close it sooner.",
-            "Two switches in Settings › General: Start screen, and Big battery when you plug in.",
+            "Three switches in Settings › General: Start screen, Big battery when you plug in, Big battery under 20 %.",
         ])),
         GuidePart(title: "The panel", symbol: "rectangle.grid.1x2.fill", part: .pages, picture: "guide-panel", lines: lines([
             "The top line says in a few words how the battery is doing.",
@@ -191,6 +191,17 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.6", date: "8 December 2026", groups: [
+            NewsGroup(title: "New", items: [
+                "The big battery screen now shows the power river under your level: charger, Mac and battery with their watts, and the sparks of current running along the streams, the same as on top of the panel.",
+                "The river is live while the screen shows: the app reads the battery every 2 seconds instead of every 15, so the watts settle right after you plug in.",
+                "The big battery screen also shows once when the level drops under 20 % on battery. It shows again only after the level has been back at 20 % or more.",
+                "New switch in Settings › General: Big battery under 20 % (on).",
+            ]),
+            NewsGroup(title: "Changed", items: [
+                "No sparks with Reduce motion switched on in the Mac's settings; the river then stands still.",
+            ]),
+        ]),
         NewsEntry(version: "0.5.4", date: "8 December 2026", groups: [
             NewsGroup(title: "New", items: [
                 "How it works starts with a line, \"Course: learn it with a practice screen\", that opens this app's course in the browser: a practice screen where you try every part without touching your own battery.",

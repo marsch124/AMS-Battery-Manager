@@ -10,6 +10,9 @@ struct SplashView: View {
     /// Today's lowest and highest level (0.5), if known.
     var low: Int? = nil
     var high: Int? = nil
+    /// The power river (0.6): the same as on top of the panel, with its moving sparks.
+    var flow: Flow? = nil
+    var reading: Reading? = nil
     var still = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var breathe = false
@@ -36,6 +39,11 @@ struct SplashView: View {
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Color(nsColor: Ink.barGreen))
                     .accessibilityIdentifier("splashToday")
+            }
+            if let flow, let reading {
+                RiverView(flow: flow, reading: reading, moving: !still && !reduceMotion)
+                    .padding(.top, 2)
+                    .accessibilityIdentifier("splashRiver")
             }
             Text(coach).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Text("Closes by itself. Click to close now.").font(.caption).foregroundStyle(.tertiary)
@@ -85,6 +93,19 @@ struct SplashView: View {
     }
 }
 
+/// The big battery screen kept up to date while it shows: the river moves with the live watts.
+private struct LiveSplash: View {
+    @ObservedObject var model: AppModel
+    let fallback: Reading
+
+    var body: some View {
+        let reading = model.reading ?? fallback
+        SplashView(mark: Mark(reading: reading, hold: model.hold), level: reading.level, coach: model.coach.text,
+                   low: reading.lowToday.map { min($0, reading.level) }, high: reading.highToday.map { max($0, reading.level) },
+                   flow: model.flow, reading: reading)
+    }
+}
+
 /// Shows the start screen in the middle of the screen, without taking the keyboard; it fades away after 3.5 s or on a click.
 final class SplashController {
     static let key = "splashAtStart"
@@ -92,8 +113,12 @@ final class SplashController {
     static let plugKey = "splashOnPlug"
     static var wantedOnPlug: Bool { UserDefaults.standard.object(forKey: plugKey) as? Bool ?? true }
     private var lastPlugShown = 0.0
+    private var lastLowShown = 0.0
+    static let lowKey = "splashOnLow"
+    static var wantedOnLow: Bool { UserDefaults.standard.object(forKey: lowKey) as? Bool ?? true }
 
     private var panel: NSPanel?
+    private weak var model: AppModel?
     private static let lastShownKey = "splashLastShown"
 
     /// On plugging in (0.5): when the charger was just plugged in, at most once in 30 seconds.
@@ -103,6 +128,15 @@ final class SplashController {
         guard SplashRule.showOnPlug(wasPlugged: wasPlugged, plugged: reading.plugged, secondsSinceLast: now - lastPlugShown) else { return }
         lastPlugShown = now
         present(model: model, reading: reading, why: "plugged in")
+    }
+
+    /// Under 20 % (0.6): when the level just dropped under 20 % on battery.
+    func levelChanged(wasLevel: Int?, model: AppModel) {
+        guard Self.wantedOnLow, let reading = model.reading,
+              SplashRule.showOnLow(wasLevel: wasLevel, level: reading.level, plugged: reading.plugged,
+                                   secondsSinceLast: Date().timeIntervalSince1970 - lastLowShown) else { return }
+        lastLowShown = Date().timeIntervalSince1970
+        present(model: model, reading: reading, why: "under \(SplashRule.lowLine) %")
     }
 
     /// At start: not again within 10 minutes, so an automatic restart by the keeper does not pop it up each time.
@@ -120,8 +154,7 @@ final class SplashController {
 
     private func present(model: AppModel, reading: Reading, why: String) {
         if panel != nil { close() }
-        let view = SplashView(mark: Mark(reading: reading, hold: model.hold), level: reading.level, coach: model.coach.text,
-                              low: reading.lowToday, high: reading.highToday)
+        let view = LiveSplash(model: model, fallback: reading)
             .onTapGesture { [weak self] in self?.close() }
         let host = FirstClickHostingView(rootView: view)
         host.frame.size = host.fittingSize
@@ -142,6 +175,8 @@ final class SplashController {
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         self.panel = panel
+        self.model = model
+        model.splashOpen = true
         NSAnimationContext.runAnimationGroup { $0.duration = 0.25; panel.animator().alphaValue = 1 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [weak self, weak panel] in
             guard let self, let panel, self.panel === panel else { return }
@@ -153,6 +188,7 @@ final class SplashController {
     func close() {
         guard let panel else { return }
         self.panel = nil
+        model?.splashOpen = false
         panel.ignoresMouseEvents = true
         NSAnimationContext.runAnimationGroup({ $0.duration = 0.4; panel.animator().alphaValue = 0 },
                                             completionHandler: { panel.orderOut(nil) })

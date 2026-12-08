@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var openAtLogin = UserDefaults.standard.bool(forKey: LoginItem.wantedKey)
     @State private var splashOn = SplashController.wanted
     @State private var splashPlugOn = SplashController.wantedOnPlug
+    @State private var splashLowOn = SplashController.wantedOnLow
     /// The weekday being edited (1 = Sunday … 7 = Saturday) and its draft time in minutes.
     @State private var editingDay: Int?
     @State private var draft = 7 * 60
@@ -174,9 +175,13 @@ struct SettingsView: View {
                       isOn: Binding(get: { splashOn }, set: { splashOn = $0; UserDefaults.standard.set($0, forKey: SplashController.key) }),
                       id: "splashToggle")
             switchRow(.pages, "powerplug.fill", "Big battery when you plug in",
-                      "The same screen shows for a few seconds each time you plug in the charger.",
+                      "The same screen, with the power river, shows each time you plug in the charger.",
                       isOn: Binding(get: { splashPlugOn }, set: { splashPlugOn = $0; UserDefaults.standard.set($0, forKey: SplashController.plugKey) }),
                       id: "splashPlugToggle")
+            switchRow(.pages, "battery.25percent", "Big battery under 20 %",
+                      "The same screen shows once when the level drops under 20 % on battery.",
+                      isOn: Binding(get: { splashLowOn }, set: { splashLowOn = $0; UserDefaults.standard.set($0, forKey: SplashController.lowKey) }),
+                      id: "splashLowToggle")
         }
     }
 

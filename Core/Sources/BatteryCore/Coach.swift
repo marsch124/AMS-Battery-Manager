@@ -139,4 +139,16 @@ public enum SplashRule {
     public static func showOnPlug(wasPlugged: Bool?, plugged: Bool, secondsSinceLast: Double) -> Bool {
         wasPlugged == false && plugged && secondsSinceLast > plugGap
     }
+
+    /// Under this level the big battery screen shows once (0.6).
+    public static let lowLine = 20
+    /// ... and not again within 10 minutes, so a level wobbling between 20 and 19 % does not flash it again and again.
+    public static let lowGap: Double = 600
+
+    /// True when the level just dropped under 20 % on battery: it was 20 % or more, now it is less. Shows again only
+    /// after the level has been back at 20 % or more.
+    public static func showOnLow(wasLevel: Int?, level: Int, plugged: Bool, secondsSinceLast: Double = .infinity) -> Bool {
+        guard let wasLevel, !plugged, secondsSinceLast > lowGap else { return false }
+        return wasLevel >= lowLine && level < lowLine
+    }
 }
