@@ -59,6 +59,7 @@ struct SmallGraph: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let start = now - GraphSpan.day.seconds
         let pieces = GraphLine.pieces(samples, kind: kind, span: .day, now: now, width: 150)
         let scale = GraphLine.scale(kind: kind, values: pieces.flatMap { $0 }.map(\.value))
         VStack(alignment: .leading, spacing: 2) {
@@ -73,9 +74,24 @@ struct SmallGraph: View {
                 Text("The line grows as the readings come in, one a minute.").font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
             } else {
-                GraphLineShape(pieces: pieces, start: now - GraphSpan.day.seconds, end: now, low: scale.low, high: scale.high,
-                               color: kind.part.words(scheme))
-                    .frame(height: 40)
+                ZStack {
+                    // A faint line every 6 hours, the same marks as in "Graphs and week".
+                    GeometryReader { geo in
+                        Path { p in
+                            for t in Marks.moments(start: start, end: now, span: .day) {
+                                let x = CGFloat((t - start) / (now - start)) * geo.size.width
+                                p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: geo.size.height))
+                            }
+                        }
+                        .stroke(Color.primary.opacity(0.12), lineWidth: 0.5)
+                    }
+                    GraphLineShape(pieces: pieces, start: start, end: now, low: scale.low, high: scale.high,
+                                   color: kind.part.words(scheme))
+                }
+                .frame(height: 40)
+                TimeMarks(start: start, end: now, span: .day)
+                    .frame(height: 12)
+                    .accessibilityIdentifier("smallGraphTimes")
             }
         }
         .padding(6)

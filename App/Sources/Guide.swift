@@ -112,7 +112,7 @@ enum Guide {
             "It draws level, power and temperature over an hour, a day or a week.",
             "Move the pointer over a graph to read that moment.",
             "Below are the week in figures and the health history with its forecast.",
-            "The small graph in the panel shows one of them; you pick it in Settings.",
+            "The small graph in the panel shows one of them, with times every 6 hours under it; you pick it in Settings.",
         ])),
         GuidePart(title: "Notices", symbol: "bell.fill", part: .note, picture: "guide-notices", lines: lines([
             "Seven kinds of notice, each with its own switch in Settings.",
@@ -191,6 +191,12 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.6.3", date: "11 December 2026", groups: [
+            NewsGroup(title: "New", items: [
+                "The small graph in the panel now shows times under the line, every 6 hours (for example 18:00, 00:00, 06:00, 12:00), so you see when the level went up or down.",
+                "A faint line runs up from each time through the graph, the same as in Graphs and week.",
+            ]),
+        ]),
         NewsEntry(version: "0.6.2", date: "8 December 2026", groups: [
             NewsGroup(title: "New", items: [
                 "The big battery screen also shows when you pull out the charger: the river then runs from the battery to the Mac, with the watts it now uses.",
