@@ -246,11 +246,13 @@ struct PanelView: View {
                  detail: reading.cells.isEmpty ? "no word" : reading.cells.map { String(format: "%.2f", $0) }.joined(separator: " · ") + " V",
                  id: "tileCells", cells: reading.cells))
             // No charger in (0.6.4): the tile goes grey with a crossed-out plug, so blue always means a charger is really in.
-            if let charger = reading.charger {
+            if let charger = reading.charger, model.chargerVerdict != .noPower {
                 tileButton(.charger, Tile(symbol: "powerplug.fill", part: .charger, ring: model.chargerVerdict == .tooWeak ? .note : nil, value: "\(charger.watts) W",
                      label: "at most", detail: ChargerCheck.word(model.chargerVerdict), id: "tileCharger"))
             } else {
-                tileButton(.charger, Tile(symbol: "powerplug.fill", part: .charger, value: "No charger", label: "",
+                // Plugged in but nothing comes (0.6.5): grey like no charger, with an amber ring because it needs your eye.
+                let dead = model.chargerVerdict == .noPower
+                tileButton(.charger, Tile(symbol: "powerplug.fill", part: .charger, ring: dead ? .note : nil, value: dead ? "0 W" : "No charger", label: dead ? "Charger" : "",
                      detail: ChargerCheck.word(model.chargerVerdict), id: "tileCharger", off: true), off: true)
             }
         }
@@ -369,6 +371,11 @@ struct PanelView: View {
             case .fine:
                 return (.charger, "Charger fine",
                         ["\(name)it gives at most \(most): enough for this Mac. Nothing to do."])
+            case .noPower:
+                return (.charger, "No power comes in",
+                        ["\(name)the Mac sees a charger at the plug, but 0 W comes from it. The battery runs the Mac.",
+                         "What to do: check that the charger is in the wall socket and the socket is on, push the cable in firmly at both ends, or try another cable or charger.",
+                         "A monitor or hub may give no power at all: plug the charger straight into the Mac."])
             case .none:
                 return (.charger, "Not plugged in", ["Plug in to see what the charger gives and whether it is enough."])
             }
@@ -499,7 +506,7 @@ struct RiverView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if reading.plugged {
+            if reading.powered {
                 box("Charger", Words.watts(flow.fromCharger), symbol: "powerplug.fill", part: .charger, id: "riverCharger",
                     wiggle: moving && flow.fromCharger >= 0.5)
                     .frame(width: 112)

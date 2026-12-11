@@ -719,6 +719,9 @@ final class AppModel: ObservableObject {
         case .onBattery:
             reading.level = 34; reading.plugged = false; reading.battery = -17; reading.chargerGives = 0; reading.macUses = 17
             reading.charger = nil; reading.insideNow = 3640
+        case .noPower:
+            reading.level = 47; reading.battery = -44; reading.chargerGives = 0; reading.macUses = 43
+            reading.charger = Charger(watts: 60, name: "USB-C charger"); reading.insideNow = 3400
         case .low:
             reading.level = 14; reading.plugged = false; reading.battery = -21; reading.chargerGives = 0; reading.macUses = 21
             reading.charger = nil; reading.insideNow = 1100; model.lowPowerOn = true
@@ -771,7 +774,7 @@ final class AppModel: ObservableObject {
         model.helperInstalled = true
         return model
     }
-    enum SampleKind: String, CaseIterable { case holding, charging, onBattery, low, hot, fillOnce, fullBy, truthRun, truthDue }
+    enum SampleKind: String, CaseIterable { case holding, charging, onBattery, noPower, low, hot, fillOnce, fullBy, truthRun, truthDue }
 }
 
 /// One of the hungriest apps: its name and the Mac's own energy figure ("energy impact").

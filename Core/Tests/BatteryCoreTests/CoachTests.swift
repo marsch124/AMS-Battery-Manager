@@ -18,6 +18,25 @@ final class CoachTests: XCTestCase {
         XCTAssertEqual(line(Reading(level: 10, plugged: false)), Coach(tone: .harm, text: "Nearly empty. Plug in now."))
         XCTAssertEqual(line(Reading(level: 20, plugged: false)), Coach(tone: .note, text: "Getting low. Plug in when you can."))
     }
+    /// 0.6.5: a charger at the plug that gives 0 W counts as no power: river from the battery, its own verdict and line.
+    func testChargerGivesNoPower() {
+        var r = Reading(plugged: true)
+        r.chargerGives = 0; r.macUses = 43; r.battery = -44
+        XCTAssertTrue(r.noPower); XCTAssertFalse(r.powered)
+        XCTAssertEqual(ChargerCheck.verdict(r, steadyBattery: -44), .noPower)
+        let flow = Flow(r)
+        XCTAssertEqual(flow.fromCharger, 0); XCTAssertEqual(flow.toMac, 43)
+        XCTAssertTrue(line(r, charger: .noPower).text.hasPrefix("A charger is plugged in, but no power"))
+        XCTAssertEqual(ChargerCheck.verdict(r, steadyBattery: 0), .fine, "one 0 W reading alone does not count")
+        XCTAssertEqual(line(r, charger: .noPower).tone, .note)
+        r.level = 8
+        XCTAssertEqual(line(r, charger: .noPower).tone, .harm)
+        r.battery = 0
+        XCTAssertFalse(r.noPower, "holding with a tiny load is not 'no power'")
+        r.battery = -44; r.chargerGives = 60
+        XCTAssertFalse(r.noPower)
+    }
+
     func testWeakCharger() {
         XCTAssertEqual(line(Reading(plugged: true), charger: .tooWeak).tone, .note)
         XCTAssertTrue(line(Reading(plugged: true), charger: .tooWeak).text.hasPrefix("This charger gives less"))

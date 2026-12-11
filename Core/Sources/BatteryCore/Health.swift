@@ -163,13 +163,15 @@ public enum Heat {
 
 /// Is the charger up to the job?
 public enum ChargerCheck {
-    public enum Verdict: Equatable { case none, fine, small, tooWeak }
+    public enum Verdict: Equatable { case none, noPower, fine, small, tooWeak }
     /// A charger this small fills a big MacBook only slowly.
     public static let smallUnder = 45
 
     /// `steadyBattery`: watts into the battery (+) or out of it (−), averaged over the last minutes.
     public static func verdict(_ reading: Reading, steadyBattery: Double?) -> Verdict {
         guard reading.plugged else { return .none }
+        // Not on one reading alone: the battery must also have emptied over the last minutes (no flash on plug-in or wake).
+        if reading.noPower, steadyBattery.map({ $0 < -1 }) ?? true { return .noPower }
         // Plugged in, and the battery still empties: the charger gives less than the Mac uses.
         if let steadyBattery, steadyBattery < -2, !reading.full { return .tooWeak }
         if let charger = reading.charger, charger.watts < smallUnder { return .small }
@@ -178,6 +180,7 @@ public enum ChargerCheck {
     public static func word(_ verdict: Verdict) -> String {
         switch verdict {
         case .none: return "Not plugged in"
+        case .noPower: return "No power comes in"
         case .fine: return "Charger fine"
         case .small: return "Small charger"
         case .tooWeak: return "Charger too weak"

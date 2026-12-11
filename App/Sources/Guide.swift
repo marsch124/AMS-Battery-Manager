@@ -176,6 +176,7 @@ enum Guide {
         GuideSign(look: .dot(.levelYellow), name: "Level panel colour", meaning: "The panel around your level: green above 40 %, yellow 20 to 40 %, red under 20 % \u{2014} like the menu bar mark."),
         GuideSign(look: .symbol("ellipsis", .charger), name: "Moving sparks in the river", meaning: "Power flowing; the faster, the more watts."),
         GuideSign(look: .symbol("powerplug.fill", .pages), name: "Grey tile, dotted edge, plug crossed out", meaning: "No charger plugged in. Blue always means a charger is really in."),
+        GuideSign(look: .symbol("exclamationmark.triangle.fill", .note), name: "Grey charger tile with an amber ring", meaning: "A charger is plugged in, but no power comes from it. Check the socket and the cable."),
         GuideSign(look: .symbol("square.split.2x1.fill", .cells), name: "Bars in the cells tile", meaning: "One bar per cell, as high as its volts."),
         GuideSign(look: .dot(.charger), name: "Blue", meaning: "The charger."),
         GuideSign(look: .dot(.chargerSoft), name: "Pale blue", meaning: "In the river: where the charger's watts go \u{2014} the Mac and the battery."),
@@ -192,6 +193,17 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.6.5", date: "11 December 2026", groups: [
+            NewsGroup(title: "Fixed", items: [
+                "When a charger is plugged in but gives no power (0 W, for example the wall socket is off or the cable is loose), the app no longer says \"At the plug. All fine.\" and \"Charger fine\".",
+                "The power river then runs from the battery to the Mac, as it really does, on the panel and on the big battery screen. Before, it ran from the charger with 0 W.",
+                "The top line says: \"A charger is plugged in, but no power comes in. Check the wall socket and the cable.\"",
+                "The Charger tile turns grey with a crossed-out plug, shows 0 W and \"No power comes in\", with an amber ring. Click it for what to check.",
+                "Time left on battery shows again in this case.",
+                "You get one notice about it, instead of the general \"Plugged in, but not charging\". Under 10 % the top line turns red.",
+                "It only counts once the battery has really been emptying for a few minutes, so plugging in or waking the Mac does not flash it.",
+            ]),
+        ]),
         NewsEntry(version: "0.6.4", date: "11 December 2026", groups: [
             NewsGroup(title: "Changed", items: [
                 "With no charger plugged in, the Charger tile is no longer blue: it turns grey, gets a dotted edge and a crossed-out plug, and says \"No charger\". Before, it stayed blue with a plug, as if a charger were in.",

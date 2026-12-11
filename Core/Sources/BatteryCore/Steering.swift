@@ -227,7 +227,7 @@ public enum TimeLeft {
 
     /// `target`: where charging stops (your hold level, or 100).
     public static func answer(_ reading: Reading, steady: Double?, target: Int) -> Answer {
-        if reading.plugged {
+        if reading.powered {
             guard reading.charging, reading.level < target else { return .none }
             if let steady, steady > 1 {
                 return .full(minutes: FillTime.minutes(from: reading.level, to: target, wattHoursFull: reading.wattHoursFull, watts: steady, measuredNow: true), at: target)

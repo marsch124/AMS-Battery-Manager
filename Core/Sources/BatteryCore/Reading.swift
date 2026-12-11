@@ -110,6 +110,13 @@ public struct Reading: Equatable {
         return reading
     }
 
+    /// A charger is plugged in, but (almost) no power comes from it (0.6.5): a dead socket, a loose cable,
+    /// a monitor or hub that gives nothing. The Mac still says "attached".
+    /// Only while the battery really empties (> 1 W out), so a Mac holding its level with a tiny load never counts.
+    public var noPower: Bool { plugged && (chargerGives.map { $0 < 1 } ?? false) && battery < -1 }
+    /// Plugged in AND power really comes in.
+    public var powered: Bool { plugged && !noPower }
+
     /// Volts of a full battery at rest: every cell about 3.82.
     public var restVolts: Double { cells.isEmpty ? 11.46 : Double(cells.count) * 3.82 }
     /// Watt-hours the battery holds when the Mac calls it full today.
@@ -125,7 +132,7 @@ public struct Flow: Equatable {
 
     public init(_ reading: Reading) {
         toBattery = reading.battery
-        if reading.plugged {
+        if reading.powered {
             let mac = reading.macUses ?? max(0, (reading.chargerGives ?? 0) - reading.battery)
             toMac = mac
             fromCharger = reading.chargerGives ?? max(0, mac + reading.battery)

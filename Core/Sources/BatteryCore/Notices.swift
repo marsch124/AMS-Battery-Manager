@@ -84,7 +84,7 @@ public enum NoticeRules {
         // Stopped: at the plug, not charging, and well under where it should stop. With no limit set the Mac's own
         // "optimised charging" may wait at 80 % on purpose, so only a stop under 80 % counts.
         let stopped = reading.plugged && !reading.charging && !reading.full && !holding
-            && reading.level < min(target, 80) - Hold.slack && charger != .tooWeak
+            && reading.level < min(target, 80) - Hold.slack && charger != .tooWeak && charger != .noPower
         if stopped {
             if memory.stoppedSince == nil { memory.stoppedSince = now }
             if let since = memory.stoppedSince, now - since >= stoppedPatience, !memory.stoppedTold {
@@ -94,6 +94,11 @@ public enum NoticeRules {
             }
         } else {
             memory.stoppedSince = nil
+        }
+        // A charger at the plug that gives nothing (0.6.5): told once, like a weak charger.
+        if charger == .noPower, !memory.weakTold {
+            memory.weakTold = true
+            due.append(Notice(kind: .weakCharger, text: "A charger is plugged in, but no power comes in. Check the wall socket and the cable."))
         }
         // Weak charger.
         if charger == .tooWeak, !memory.weakTold {
