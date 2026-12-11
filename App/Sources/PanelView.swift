@@ -245,8 +245,14 @@ struct PanelView: View {
             tileButton(.cells, Tile(symbol: "square.split.2x1.fill", part: .cells, ring: cells == .even || cells == .unknown ? nil : .note, value: Cells.word(cells), label: "\(reading.cells.count) cells",
                  detail: reading.cells.isEmpty ? "no word" : reading.cells.map { String(format: "%.2f", $0) }.joined(separator: " · ") + " V",
                  id: "tileCells", cells: reading.cells))
-            tileButton(.charger, Tile(symbol: "powerplug.fill", part: .charger, ring: model.chargerVerdict == .tooWeak ? .note : nil, value: reading.charger.map { "\($0.watts) W" } ?? "–",
-                 label: reading.charger == nil ? "Charger" : "at most", detail: ChargerCheck.word(model.chargerVerdict), id: "tileCharger"))
+            // No charger in (0.6.4): the tile goes grey with a crossed-out plug, so blue always means a charger is really in.
+            if let charger = reading.charger {
+                tileButton(.charger, Tile(symbol: "powerplug.fill", part: .charger, ring: model.chargerVerdict == .tooWeak ? .note : nil, value: "\(charger.watts) W",
+                     label: "at most", detail: ChargerCheck.word(model.chargerVerdict), id: "tileCharger"))
+            } else {
+                tileButton(.charger, Tile(symbol: "powerplug.fill", part: .charger, value: "No charger", label: "",
+                     detail: ChargerCheck.word(model.chargerVerdict), id: "tileCharger", off: true), off: true)
+            }
         }
     }
 
@@ -259,11 +265,11 @@ struct PanelView: View {
     }
 
     /// A tile that opens its explanation; the small "i" in its corner says so.
-    private func tileButton(_ topic: Topic, _ tile: Tile) -> some View {
+    private func tileButton(_ topic: Topic, _ tile: Tile, off: Bool = false) -> some View {
         Button { toggle(topic) } label: {
             tile.overlay(alignment: .topTrailing) {
                 Image(systemName: explain == topic ? "info.circle.fill" : "info.circle")
-                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.85)).padding(4)
+                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(off ? AnyShapeStyle(.secondary) : AnyShapeStyle(.white.opacity(0.85))).padding(4)
             }
         }
         .buttonStyle(.plain).help("What this means")
@@ -437,6 +443,8 @@ struct Tile: View {
     let id: String
     /// For the cells tile: each cell's volts, drawn as a bar instead of the symbol.
     var cells: [Double]? = nil
+    /// Grey, with the symbol crossed out: the thing is not there (no charger plugged in).
+    var off = false
 
     var body: some View {
         HStack(spacing: 6) {
@@ -444,11 +452,18 @@ struct Tile: View {
                 CellBars(volts: cells).frame(width: 30, height: 28)
             } else {
                 Image(systemName: symbol).font(.system(size: 22, weight: .semibold)).frame(width: 30)
+                    .overlay {
+                        if off {
+                            Path { p in p.move(to: CGPoint(x: 3, y: 3)); p.addLine(to: CGPoint(x: 27, y: 25)) }
+                                .stroke(style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+                        }
+                    }
+                    .frame(height: 28)
             }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(value).font(.system(size: 17, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                    Text(label).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.6)
+                    if !label.isEmpty { Text(label).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.6) }
                 }
                 HStack(spacing: 3) {
                     if ring != nil { Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10, weight: .bold)) }
@@ -457,12 +472,16 @@ struct Tile: View {
             }
             Spacer(minLength: 0)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(off ? AnyShapeStyle(.secondary) : AnyShapeStyle(.white))
         .padding(.leading, 6).padding(.trailing, 12).padding(.vertical, 5)
-        .background(part.fill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(off ? AnyShapeStyle(Color.primary.opacity(0.08)) : AnyShapeStyle(part.fill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay {
             if let ring {
                 RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(ring.night, lineWidth: 3)
+            } else if off {
+                // Dotted outline (his pick, 11 Dec): the place where the charger would be.
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(Color.secondary.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 4]))
             }
         }
         .accessibilityElement(children: .combine)

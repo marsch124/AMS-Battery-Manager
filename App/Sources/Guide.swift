@@ -175,6 +175,7 @@ enum Guide {
         GuideSign(look: .symbol("exclamationmark.triangle.fill", .harm), name: "Red ring around a tile", meaning: "This harms the battery: it is hot."),
         GuideSign(look: .dot(.levelYellow), name: "Level panel colour", meaning: "The panel around your level: green above 40 %, yellow 20 to 40 %, red under 20 % \u{2014} like the menu bar mark."),
         GuideSign(look: .symbol("ellipsis", .charger), name: "Moving sparks in the river", meaning: "Power flowing; the faster, the more watts."),
+        GuideSign(look: .symbol("powerplug.fill", .pages), name: "Grey tile, dotted edge, plug crossed out", meaning: "No charger plugged in. Blue always means a charger is really in."),
         GuideSign(look: .symbol("square.split.2x1.fill", .cells), name: "Bars in the cells tile", meaning: "One bar per cell, as high as its volts."),
         GuideSign(look: .dot(.charger), name: "Blue", meaning: "The charger."),
         GuideSign(look: .dot(.chargerSoft), name: "Pale blue", meaning: "In the river: where the charger's watts go \u{2014} the Mac and the battery."),
@@ -191,6 +192,13 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.6.4", date: "11 December 2026", groups: [
+            NewsGroup(title: "Changed", items: [
+                "With no charger plugged in, the Charger tile is no longer blue: it turns grey, gets a dotted edge and a crossed-out plug, and says \"No charger\". Before, it stayed blue with a plug, as if a charger were in.",
+                "Blue in the panel now always means a charger is really plugged in.",
+                "Signs in this app has a new line for the grey charger tile.",
+            ]),
+        ]),
         NewsEntry(version: "0.6.3", date: "11 December 2026", groups: [
             NewsGroup(title: "New", items: [
                 "The small graph in the panel now shows times under the line, every 6 hours (for example 18:00, 00:00, 06:00, 12:00), so you see when the level went up or down.",
