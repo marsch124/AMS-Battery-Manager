@@ -168,10 +168,15 @@ public enum ChargerCheck {
     public static let smallUnder = 45
 
     /// `steadyBattery`: watts into the battery (+) or out of it (−), averaged over the last minutes.
-    public static func verdict(_ reading: Reading, steadyBattery: Double?) -> Verdict {
+    /// 0 W must last this long before it counts (no flash on plug-in or wake).
+    public static let noPowerAfter = 20.0
+
+    /// `noPowerFor`: seconds in a row that readings said "no power"; nil = not known, counts at once.
+    public static func verdict(_ reading: Reading, steadyBattery: Double?, noPowerFor: Double? = nil) -> Verdict {
         guard reading.plugged else { return .none }
-        // Not on one reading alone: the battery must also have emptied over the last minutes (no flash on plug-in or wake).
-        if reading.noPower, steadyBattery.map({ $0 < -1 }) ?? true { return .noPower }
+        // Not on one reading alone: 0 W must have lasted 20 seconds. (0.6.5 used the 10-minute battery average,
+        // which still held the minutes the charger did give power, so it never said so.)
+        if reading.noPower { return (noPowerFor ?? .infinity) >= noPowerAfter ? .noPower : .fine }
         // Plugged in, and the battery still empties: the charger gives less than the Mac uses.
         if let steadyBattery, steadyBattery < -2, !reading.full { return .tooWeak }
         if let charger = reading.charger, charger.watts < smallUnder { return .small }

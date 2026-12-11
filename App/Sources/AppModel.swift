@@ -259,7 +259,10 @@ final class AppModel: ObservableObject {
             if wall - lastHistorySave >= 300 { saveHistory() }
         }
         let steady = TimeLeft.steadyBattery(samples: history.samples, now: wall, plugged: reading.plugged)
-        chargerVerdict = ChargerCheck.verdict(reading, steadyBattery: steady)
+        // How long 0 W has come in, in a row. The first reading of a run counts as already lasting.
+        if reading.noPower { if noPowerSince == nil { noPowerSince = sawFirstReading ? wall : wall - ChargerCheck.noPowerAfter } } else { noPowerSince = nil }
+        sawFirstReading = true
+        chargerVerdict = ChargerCheck.verdict(reading, steadyBattery: steady, noPowerFor: noPowerSince.map { wall - $0 })
 
         // Your level, fill up once, full by: what should the Mac's limit be now?
         var plan = steering
@@ -502,6 +505,8 @@ final class AppModel: ObservableObject {
         }
     }
     private var wasPluggedForLight: Bool?
+    private var noPowerSince: Double?
+    private var sawFirstReading = false
 
     /// The Mac decides the light again: when the switch goes off, and when the app quits.
     private func giveLightBack(wait: Bool = false) {

@@ -27,7 +27,8 @@ final class CoachTests: XCTestCase {
         let flow = Flow(r)
         XCTAssertEqual(flow.fromCharger, 0); XCTAssertEqual(flow.toMac, 43)
         XCTAssertTrue(line(r, charger: .noPower).text.hasPrefix("A charger is plugged in, but no power"))
-        XCTAssertEqual(ChargerCheck.verdict(r, steadyBattery: 0), .fine, "one 0 W reading alone does not count")
+        XCTAssertEqual(ChargerCheck.verdict(r, steadyBattery: 3, noPowerFor: 5), .fine, "a few seconds of 0 W do not count")
+        XCTAssertEqual(ChargerCheck.verdict(r, steadyBattery: 3, noPowerFor: 25), .noPower, "an old battery average does not hide it")
         XCTAssertEqual(line(r, charger: .noPower).tone, .note)
         r.level = 8
         XCTAssertEqual(line(r, charger: .noPower).tone, .harm)

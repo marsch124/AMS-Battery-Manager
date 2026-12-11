@@ -193,6 +193,12 @@ enum Guide {
     ]
 
     static let news: [NewsEntry] = [
+        NewsEntry(version: "0.6.6", date: "11 December 2026", groups: [
+            NewsGroup(title: "Fixed", items: [
+                "A charger that gives no power is now really shown: after 20 seconds of 0 W the top line, the grey Charger tile with its amber ring and the notice appear. In 0.6.5 they never came, because the check looked at the battery over the last 10 minutes, and those minutes still held the time the charger did give power.",
+                "Plugging in or waking the Mac still does not flash it: a few seconds of 0 W do not count.",
+            ]),
+        ]),
         NewsEntry(version: "0.6.5", date: "11 December 2026", groups: [
             NewsGroup(title: "Fixed", items: [
                 "When a charger is plugged in but gives no power (0 W, for example the wall socket is off or the cable is loose), the app no longer says \"At the plug. All fine.\" and \"Charger fine\".",
@@ -201,7 +207,7 @@ enum Guide {
                 "The Charger tile turns grey with a crossed-out plug, shows 0 W and \"No power comes in\", with an amber ring. Click it for what to check.",
                 "Time left on battery shows again in this case.",
                 "You get one notice about it, instead of the general \"Plugged in, but not charging\". Under 10 % the top line turns red.",
-                "It only counts once the battery has really been emptying for a few minutes, so plugging in or waking the Mac does not flash it.",
+                "It only counts once the battery has really been emptying for a while, so plugging in or waking the Mac does not flash it.",
             ]),
         ]),
         NewsEntry(version: "0.6.4", date: "11 December 2026", groups: [
