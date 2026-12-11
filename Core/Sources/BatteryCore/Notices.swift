@@ -10,7 +10,7 @@ public struct Notice: Equatable {
             case .low: return "Battery low"
             case .reached: return "Your level is reached"
             case .stopped: return "Charging has stopped"
-            case .weakCharger: return "Charger too weak"
+            case .weakCharger: return "Power in too weak"
             case .hot: return "Battery hot"
             case .otherLow: return "Another battery is low"
             case .truthStep: return "Truth run needs you"
@@ -22,7 +22,7 @@ public struct Notice: Equatable {
             case .low: return "When the battery falls to 20 % and the Mac is not plugged in."
             case .reached: return "When the Mac has charged to your level and holds it."
             case .stopped: return "When the Mac is plugged in but stops charging well below your level."
-            case .weakCharger: return "When the charger gives less than the Mac uses."
+            case .weakCharger: return "When a charger or power bank gives less than the Mac uses, or nothing at all."
             case .hot: return "When the battery has been at 35° or more for five minutes."
             case .otherLow: return "When headphones, a keyboard or a mouse fall to 15 %."
             case .truthStep: return "During a truth run: when to unplug, when to plug in again, and when it is done."
@@ -98,13 +98,13 @@ public enum NoticeRules {
         // A charger at the plug that gives nothing (0.6.5): told once, like a weak charger.
         if charger == .noPower, !memory.weakTold {
             memory.weakTold = true
-            due.append(Notice(kind: .weakCharger, text: "A charger is plugged in, but no power comes in. Check the wall socket and the cable."))
+            due.append(Notice(kind: .weakCharger, text: "Something is plugged in, but no power comes. Is the power bank empty or off?"))
         }
         // Weak charger.
         if charger == .tooWeak, !memory.weakTold {
             memory.weakTold = true
             let watts = reading.charger.map { " (\($0.watts) W)" } ?? ""
-            due.append(Notice(kind: .weakCharger, text: "This charger\(watts) gives less than the Mac uses. The battery is emptying."))
+            due.append(Notice(kind: .weakCharger, text: "Less power comes in\(watts) than the Mac uses. The Mac battery is emptying."))
         }
         // Hot.
         if Heat.level(reading.temperature) == .hot {

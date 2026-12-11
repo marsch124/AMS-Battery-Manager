@@ -24,7 +24,7 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(r.rounds, 212)
         XCTAssertEqual(r.whenNew, 8694); XCTAssertEqual(r.fullToday, 7187); XCTAssertEqual(r.insideNow, 4800)
         XCTAssertEqual(r.cells, [4.163, 4.150, 4.160])
-        XCTAssertEqual(r.charger, Charger(watts: 100, name: "USB-C charger"))
+        XCTAssertEqual(r.charger, Charger(watts: 100, name: "USB-C power"))
         XCTAssertEqual(try XCTUnwrap(r.chargerGives), 84.896, accuracy: 0.001)
         XCTAssertEqual(try XCTUnwrap(r.macUses), 34.031, accuracy: 0.001)
         XCTAssertNil(r.macSaysToEmpty)          // 65535 = no guess
@@ -51,7 +51,7 @@ final class ReadingTests: XCTestCase {
         list["AdapterDetails"] = ["Watts": 70, "Name": "MagSafe 3"] as [String: Any]
         XCTAssertEqual(try XCTUnwrap(Reading.parse(list)).charger, Charger(watts: 70, name: "MagSafe charger"))
         list["AdapterDetails"] = ["Watts": 30, "Description": "something"] as [String: Any]
-        XCTAssertEqual(try XCTUnwrap(Reading.parse(list)).charger, Charger(watts: 30, name: "Charger"))
+        XCTAssertEqual(try XCTUnwrap(Reading.parse(list)).charger, Charger(watts: 30, name: "Power in"))
     }
 
     func testDerivedFigures() {

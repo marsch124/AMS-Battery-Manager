@@ -115,7 +115,7 @@ While the panel is open the app reads every 2 seconds (the river is live); close
    - else red "The battery is hot (36°). Give the Mac some air."
 2. Not plugged in, level 10 % or lower: red "Nearly empty. Plug in now."
 3. Not plugged in, level 20 % or lower: amber "Getting low. Plug in when you can."
-4. Charger too weak: amber "This charger gives less than the Mac uses. The battery is emptying."
+4. Power in too weak: amber "Less power comes in than the Mac uses. The Mac battery is emptying." (0.7; was "This charger gives less than the Mac uses. The battery is emptying.")
 5. By phase (section 6):
    - heat pause: amber "Filling up waits until the battery has cooled (34°)."
    - fill up once: green "Filling up to 100 % once. Your level counts again once you unplug." — or, when the Mac says full or level is 100: "Full. Your level counts again once you unplug."
@@ -164,9 +164,37 @@ The rule:
 - **Not plugged in**: Charger = 0. Mac = `macUses`, or, if not said, max(0, −battery).
 - The battery "rests" when it is under 1 W either way.
 
-Drawing: plugged in, a Charger box (blue) on the left, two streams, and on the right a Mac box above a Battery box, both pale blue (`Part.chargerSoft`, 0.5.1; purple and green before), and the streams pale blue too. The Battery box says "resting" when it rests, otherwise "+52 W" or "−18 W"; its symbol shows a bolt only when more than 1 W goes in. Not plugged in: a Battery box (shows "−17 W") on the left, one stream, a Mac box on the right. Stream width = watts ÷ 8, at least 2.5 and at most 12 points, and none under 0.5 W. Only a flow into the battery is drawn as a stream to the Battery box (a battery that is emptying while plugged in shows its minus figure but no stream).
+Drawing (0.7 words in section 4.1: Charger box = Power in, Mac = Mac uses, Battery = Mac battery): plugged in, a Charger box (blue) on the left, two streams, and on the right a Mac box above a Battery box, both pale blue (`Part.chargerSoft`, 0.5.1; purple and green before), and the streams pale blue too. The Battery box says "resting" when it rests, otherwise "+52 W" or "−18 W"; its symbol shows a bolt only when more than 1 W goes in. Not plugged in: a Battery box (shows "−17 W") on the left, one stream, a Mac box on the right. Stream width = watts ÷ 8, at least 2.5 and at most 12 points, and none under 0.5 W. Only a flow into the battery is drawn as a stream to the Battery box (a battery that is emptying while plugged in shows its minus figure but no stream).
 
 Each reading kept for the graphs stores these worked-out figures (rounded to 0.1 W).
+
+### 4.1 The 0.7 words
+
+Why: "Battery" meant the Mac's own battery, but a power bank is a battery too, and everything at the cable was called "Charger". The Mac cannot tell a charger from a power bank, so the words say what is meant. Words only; no rule changes. Old notes in this spec keep the words of their version.
+
+| Before | 0.7 |
+|---|---|
+| Charger (the thing at the cable: river box, tile label, graph legend, graph read-out) | Power in (a charger or a power bank) |
+| Battery (the Mac's own; river box, legend, read-out) | Mac battery; the river box has a new sign (`MacBatterySign`): a drawn battery body (1.6 × 1.05 of 20 pt, stroke 2 pt, corner 5.6) with a tip, and a large laptop symbol (13 pt bold) inside — his ask "make the Mac icon much larger" |
+| River box "Mac" | Mac uses |
+| "Charger fine" | "Enough for the Mac" |
+| "Small charger" | "Slow, under 45 W" |
+| "Charger too weak" | "Too weak for the Mac" |
+| "No power comes in" | unchanged |
+| "Not plugged in" | "Nothing plugged in" |
+| Tile with nothing plugged in: value "No charger" | value "Power in", no label, detail "Nothing plugged in" |
+| Tile plugged in: "96 W" label "at most" | "96 W" label "Power in" |
+| Tile with 0 W: label "Charger" | label "Power in" |
+| Top line, plugged in but 0 W: "A charger is plugged in, but no power comes in. Check the wall socket and the cable." | "Something is plugged in, but no power comes. Is the power bank empty or off?" |
+| Top line, too weak: "This charger gives less than the Mac uses. The battery is emptying." | "Less power comes in than the Mac uses. The Mac battery is emptying." |
+| Notice title "Charger too weak" | "Power in too weak", words as the two lines above |
+| Graph kind "From the charger" | "Power in" |
+| Graph kind "Into the battery" | "Into the Mac battery" |
+| Graph kind "The Mac uses" | unchanged |
+| Graph legend: Charger in, Mac's use, Battery in (+) and out (−) | Power in, Mac uses, Mac battery in (+) and out (−) |
+
+Unchanged on purpose: general phrases such as "on battery"; the MagSafe setting "Charger light" (it is the light on Apple's cable). Signs in this app: "Blue" = "Power in: a charger or power bank"; "Pale blue" = where the power in goes (the Mac and the Mac battery); new line "Battery with a small Mac" = "The Mac's own battery, inside the Mac — not a power bank." (`.symbol("battery.0percent", .chargerSoft)`); the grey tile lines say "Nothing plugged in" and "Something is plugged in, but no power comes from it: a power bank empty or off, or a socket off".
+
 
 ---
 
@@ -363,9 +391,10 @@ If rounds are at or above the number it was made for, " It has done more rounds 
 
 `ChargerCheck.verdict`:
 - Not plugged in: "Not plugged in".
-- Plugged in, not full, and the steady battery watts (section 5) are below −2 W (the battery empties although plugged in): "Charger too weak".
-- Otherwise, a charger rated under 45 W: "Small charger".
-- Otherwise "Charger fine".
+- Plugged in, not full, and the steady battery watts (section 5) are below −2 W (the battery empties although plugged in): "Too weak for the Mac" (0.7; was "Charger too weak").
+- Otherwise, power in rated under 45 W: "Slow, under 45 W" (was "Small charger").
+- Otherwise "Enough for the Mac" (was "Charger fine").
+- "No power comes in" and "Not plugged in" keep their words.
 
 The charger's rating comes from `AdapterDetails.Watts` (shown on the tile as "at most"). Its name is "MagSafe charger" if the Mac's name for it contains "magsafe", "USB-C charger" if it contains "pd" or "usb", else "Charger".
 
@@ -397,14 +426,14 @@ Opened by "Graphs and week" or the right-click menu "Graphs…". Window "Graphs 
 
 **Three graphs on one time axis**, each with a scale at the left, a grid at the time marks and a legend:
 - **Level** (green): 0 to 100 %. While the Mac's limit is set below 100, a dashed grey line marks it, legend "Your level 80 %". It is the level you set (`steering.level`), not the Mac's current limit, so it stays also during a fill-up (when the Mac's own limit is 100); it is missing only while Hold is off or this Mac has no limit.
-- **Power** (blue): three lines — Charger in (blue), Mac's use (purple), Battery in (+) and out (−) (green) — and a grey zero line. Scale: bottom = the lowest value × 1.1 but never above 0; top = the highest value × 1.1 but never under 20 W.
+- **Power** (blue): three lines — Power in (blue), Mac uses (purple), Mac battery in (+) and out (−) (green) (0.7 legend; was Charger in, Mac's use, Battery in (+) and out (−)) — and a grey zero line. Scale: bottom = the lowest value × 1.1 but never above 0; top = the highest value × 1.1 but never under 20 W.
 - **Temperature** (copper): scale from min(15°, lowest − 2) to max(40°, highest + 2), with dashed amber line at 30° ("Warm from 30°") and dashed red line at 35° ("Hot from 35°").
 
 **Time marks** under the last graph: for 1 hour every 15 minutes; for 1 day every 6 hours (on the local clock, "06:00"); for 1 week every day at midnight with its weekday name ("Mon").
 
 **Pieces and thinning.** Readings further than 7 minutes apart count as a gap (the Mac slept or was off): the line is cut there. A graph draws at most about 300 points (the panel's small graph about 150); more readings are thinned by taking every n-th.
 
-**Point at.** Moving the pointer over any graph shows a vertical line in all three, a dot on each line, and a read-out row above: the day and time ("Thu 14:30", or just the time today, "tomorrow …" ahead), Level, Charger, Mac, Battery and Temp. The nearest reading within reach is used; reach = 10 minutes, or 1/150 of the span when larger (a week: about 67 minutes). When there is none: "No reading at that moment: the Mac was asleep." Before pointing: "Move the pointer over a graph to read that moment."
+**Point at.** Moving the pointer over any graph shows a vertical line in all three, a dot on each line, and a read-out row above: the day and time ("Thu 14:30", or just the time today, "tomorrow …" ahead), Level, Power in, Mac uses, Mac battery and Temp. (0.7 words; before: Charger, Mac, Battery) The nearest reading within reach is used; reach = 10 minutes, or 1/150 of the span when larger (a week: about 67 minutes). When there is none: "No reading at that moment: the Mac was asleep." Before pointing: "Move the pointer over a graph to read that moment."
 
 **This week in figures** (the last 7 days; eight tiles). Each reading stands for the time until the next; a gap of 7 minutes or more counts for nothing, so the figures only cover time the app had readings:
 - "Mac awake": hours with readings.
@@ -449,12 +478,12 @@ Memory (`NoticeMemory`) makes each notice come once. A new plug-in or unplug res
 | Low | "Battery low" — "20 % left. Plug in when you can." | Not plugged in and level 20 % or lower. | Once; re-armed when you plug in or the level is 25 % or more. |
 | Reached | "Your level is reached" — "Holding at 80 %." or "The battery is full." | Plugged in and the Mac is holding your level; or, with no limit (target 100), the Mac says it is full. | Once per plug-in. |
 | Stopped | "Charging has stopped" — "Plugged in, but not charging, at 55 %." (adds " The battery is hot; the Mac waits for it to cool." when hot) | Plugged in, not charging, not full, not holding, charger not "too weak", and the level is under (the smaller of your limit and 80) − 7, that is under 73 % for every level from 80 up; and this has lasted 180 seconds without a break. (With no limit the Mac's own optimised charging may wait at 80 % on purpose, so only a stop under 73 % counts.) | Once per plug-in. |
-| Charger too weak | "Charger too weak" — "This charger (45 W) gives less than the Mac uses. The battery is emptying." | The charger check says "too weak". | Once per plug-in. |
+| Power in too weak | "Power in too weak" — "Less power comes in than the Mac uses. The Mac battery is emptying." (0.7; before: title "Charger too weak", words "This charger (45 W) gives less than the Mac uses. The battery is emptying.") | The charger check says "too weak". | Once per plug-in. |
 | Hot | "Battery hot" — "The battery has been at 36° for five minutes. Give the Mac air" + ", or unplug for a while." when charging | 35° or more continuously for 300 seconds. | Then not again for 6 hours. |
 | Truth run needs you | "Truth run needs you" (kind `.truthStep`) — "Step 3 of 4: unplug now and use the Mac on battery down to 10 %." · "Step 4 of 4: plug in now and charge to 100 % again." · "Truth run done. Health 90 % before, 91 % now. Your level counts again." | When the run moves to step 3 (already unplugged: "Step 3 of 4: keep using the Mac on battery down to 10 %."), to step 4, when it finishes, and when it is given up after a week ("Truth run given up: not finished within a week. Your level counts again; start a new one whenever you like."). Not for steps 1 and 2, a start or a stop. Collected in the same tick the step changed. | Once per event. Settings words: "During a truth run: when to unplug, when to plug in again, and when it is done." |
 | Another battery is low | "Another battery is low" — "AirPods Pro: L 12 · R 10 · Case 64." | An other battery at 15 % or lower. | Again only after 20 hours; the memory is cleared when it is back at 30 % or more. |
 
-Settings words next to the switches: Low "When the battery falls to 20 % and the Mac is not plugged in."; Reached "When the Mac has charged to your level and holds it."; Stopped "When the Mac is plugged in but stops charging well below your level."; Charger too weak "When the charger gives less than the Mac uses."; Hot "When the battery has been at 35° or more for five minutes."; Other "When headphones, a keyboard or a mouse fall to 15 %."
+Settings words next to the switches: Low "When the battery falls to 20 % and the Mac is not plugged in."; Reached "When the Mac has charged to your level and holds it."; Stopped "When the Mac is plugged in but stops charging well below your level."; Power in too weak "When less power comes in than the Mac uses." (0.7); Hot "When the battery has been at 35° or more for five minutes."; Other "When headphones, a keyboard or a mouse fall to 15 %."
 
 ---
 
@@ -534,11 +563,11 @@ One window "Settings" (520 points wide) with three tabs: **Settings**, **How it 
 | | (no limit on this Mac: the Hold switch and levels are replaced by a line saying so) | |
 | Full by, week plan | one row per weekday: "Full by 07:00" or "Off", "Change" opens the editor (−15 min, time, +15 min, Cancel, Remove, Save) | all Off |
 | Truth run (grey, after the week plan) | what it is; "Last one: none yet" or the day with "Health 90 % before, 91 % after."; "On now: step 3 of 4, …" or "A truth run is due."; Start now / Stop | — |
-| Notices | seven switches: Battery low · Your level is reached · Charging has stopped · Charger too weak · Battery hot · Truth run needs you · Another battery is low | all on |
+| Notices | seven switches: Battery low · Your level is reached · Charging has stopped · Power in too weak · Battery hot · Truth run needs you · Another battery is low | all on |
 | With the small helper (was "Low Power Mode by itself"; shield-tick icon) | Low Power Mode by itself, switch ("Switch Low Power Mode on at 20 % on battery, and off again at the plug.") | off |
 | | Charger light tells your level, switch ("The light on the MagSafe cable: amber while filling, green once your level is reached. Unplugged, or with this off, the Mac decides again.") | on |
 | | Helper: added / an older one / not added, with "Remove helper" and, for an older one, "Update helper…" (same password dialog and steps as "Allow…"), or "Allow…" | not added |
-| Small graph in the panel | Level · Into the battery · From the charger · The Mac uses · Temperature | Level |
+| Small graph in the panel | Level · Into the Mac battery · Power in · The Mac uses · Temperature (0.7 words; before: Into the battery, From the charger) | Level |
 | Health history | a line saying where it is kept (this Mac, and once a day iCloud Drive) | — |
 
 **How it works** has fourteen parts, 13 of them with a picture (all but the right-click menu; the new truth run part names `guide-truthRun` and the charger light part reuses `guide-lowpower`; a missing picture shows nothing), each a picture of the real screen (day and night, invented values) and a few one-sentence lines (numbered circles on the panel's picture). The pictures are made by `Tools/make-guide-pictures.py` from the app's own `--snapshots` pictures and kept in `App/Resources/Guide/` (`guide-<name>-day.png` and `-night.png`). The parts are: the mark · the panel · your level · heat guard · health, cells and temperature · charger check and hungriest app · graphs and week · notices · truth run · Low Power Mode by itself · charger light · other batteries · the right-click menu · Settings; then the card "Signs in this app" (section 19). The parts "The panel" and "Graphs and week" are slate, and so are the numbered circles in the pictures (blue means only the charger). A click on a picture shows it bigger. **What's new** lists every version, newest first (0.2 and 0.1, both 8 December 2026).
@@ -551,11 +580,11 @@ Each part of the app has one colour, in the whole app. No teal anywhere.
 
 | Colour | Means |
 |---|---|
-| Blue | the charger only |
+| Blue | Power in only: a charger or a power bank (0.7; was "the charger") |
 | Purple | what the Mac uses (and the hungriest app) |
-| Green | the battery, and "all fine" (also the Low Power Mode row and the "Lowest level" and "Highest level" figures) |
+| Green | the Mac battery, and "all fine" (also the Low Power Mode row and the "Lowest level" and "Highest level" figures) |
 | Grey | your level: hold, fill up once, full by (coral until 0.5) |
-| Pale blue | the Mac and Battery boxes and streams in the power river |
+| Pale blue | the Mac uses and Mac battery boxes and streams in the power river (0.7 names) |
 | Green / yellow / red | the level panel: above 40 %, 20–40 %, under 20 % |
 | Pink | health |
 | Copper | temperature (and the heat guard switch) |

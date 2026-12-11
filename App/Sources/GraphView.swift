@@ -165,9 +165,9 @@ struct GraphWindow: View {
             if let sample = pointed {
                 Text(Clock.dayWords(sample.t, now: model.now)).font(.callout.weight(.semibold)).foregroundStyle(.primary)
                 figure("Level", GraphKind.level.words(Double(sample.level)), .battery)
-                figure("Charger", Words.watts(sample.charger), .charger)
-                figure("Mac", Words.watts(sample.mac), .mac)
-                figure("Battery", Words.signedWatts(sample.battery), .battery)
+                figure("Power in", Words.watts(sample.charger), .charger)
+                figure("Mac uses", Words.watts(sample.mac), .mac)
+                figure("Mac battery", Words.signedWatts(sample.battery), .battery)
                 if sample.temp > 0 { figure("Temp", Words.degrees(sample.temp), .heat) }
             } else if pointTime != nil {
                 Text("No reading at that moment: the Mac was asleep.").font(.callout).foregroundStyle(Part.note.words(scheme))
@@ -233,9 +233,9 @@ struct GraphWindow: View {
                 }
             }
         } legend: {
-            Key(color: Part.charger.words(scheme), words: "Charger in")
-            Key(color: Part.mac.words(scheme), words: "Mac's use")
-            Key(color: Part.battery.words(scheme), words: "Battery in (+) and out (\u{2212})")
+            Key(color: Part.charger.words(scheme), words: "Power in")
+            Key(color: Part.mac.words(scheme), words: "Mac uses")
+            Key(color: Part.battery.words(scheme), words: "Mac battery in (+) and out (\u{2212})")
             Key(color: Color.secondary, words: "Zero")
         } pointMarks: { sample in
             [(sample.charger, .charger), (sample.mac, .mac), (sample.battery, .battery)]

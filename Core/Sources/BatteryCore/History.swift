@@ -131,8 +131,8 @@ public enum GraphKind: String, CaseIterable, Codable {
     public var title: String {
         switch self {
         case .level: return "Level"
-        case .battery: return "Into the battery"
-        case .charger: return "From the charger"
+        case .battery: return "Into the Mac battery"
+        case .charger: return "Power in"
         case .mac: return "The Mac uses"
         case .temperature: return "Temperature"
         }

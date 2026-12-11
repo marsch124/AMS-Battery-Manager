@@ -26,7 +26,7 @@ final class CoachTests: XCTestCase {
         XCTAssertEqual(ChargerCheck.verdict(r, steadyBattery: -44), .noPower)
         let flow = Flow(r)
         XCTAssertEqual(flow.fromCharger, 0); XCTAssertEqual(flow.toMac, 43)
-        XCTAssertTrue(line(r, charger: .noPower).text.hasPrefix("A charger is plugged in, but no power"))
+        XCTAssertTrue(line(r, charger: .noPower).text.hasPrefix("Something is plugged in, but no power"))
         XCTAssertEqual(ChargerCheck.verdict(r, steadyBattery: 3, noPowerFor: 5), .fine, "a few seconds of 0 W do not count")
         XCTAssertEqual(ChargerCheck.verdict(r, steadyBattery: 3, noPowerFor: 25), .noPower, "an old battery average does not hide it")
         XCTAssertEqual(line(r, charger: .noPower).tone, .note)
@@ -40,7 +40,7 @@ final class CoachTests: XCTestCase {
 
     func testWeakCharger() {
         XCTAssertEqual(line(Reading(plugged: true), charger: .tooWeak).tone, .note)
-        XCTAssertTrue(line(Reading(plugged: true), charger: .tooWeak).text.hasPrefix("This charger gives less"))
+        XCTAssertTrue(line(Reading(plugged: true), charger: .tooWeak).text.hasPrefix("Less power comes in"))
     }
     func testHeatPauseWithoutHotReadingStillSaysWait() {
         // Only reachable when the reading cooled below 35 while the pause (until 33) still stands.

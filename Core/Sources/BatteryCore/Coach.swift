@@ -30,8 +30,8 @@ public struct Coach: Equatable {
         }
         if !reading.plugged, reading.level <= 10 { return Coach(tone: .harm, text: "Nearly empty. Plug in now.") }
         if !reading.plugged, reading.level <= LowPowerRule.level { return Coach(tone: .note, text: "Getting low. Plug in when you can.") }
-        if charger == .noPower { return Coach(tone: reading.level <= 10 ? .harm : .note, text: "A charger is plugged in, but no power comes in. Check the wall socket and the cable.") }
-        if charger == .tooWeak { return Coach(tone: .note, text: "This charger gives less than the Mac uses. The battery is emptying.") }
+        if charger == .noPower { return Coach(tone: reading.level <= 10 ? .harm : .note, text: "Something is plugged in, but no power comes. Is the power bank empty or off?") }
+        if charger == .tooWeak { return Coach(tone: .note, text: "Less power comes in than the Mac uses. The Mac battery is emptying.") }
         switch phase {
         case .heatPause:
             return Coach(tone: .note, text: "Filling up waits until the battery has cooled (\(degrees)).")

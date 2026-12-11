@@ -98,7 +98,7 @@ final class HealthTests: XCTestCase {
         XCTAssertEqual(ChargerCheck.verdict(Reading(plugged: true, charger: big), steadyBattery: -5), .tooWeak)
         XCTAssertEqual(ChargerCheck.verdict(Reading(plugged: true, full: true, charger: big), steadyBattery: -5), .fine)
         XCTAssertEqual([ChargerCheck.Verdict.none, .fine, .small, .tooWeak].map(ChargerCheck.word),
-                       ["Not plugged in", "Charger fine", "Small charger", "Charger too weak"])
+                       ["Nothing plugged in", "Enough for the Mac", "Slow, under 45 W", "Too weak for the Mac"])
     }
 
     // MARK: Hungriest

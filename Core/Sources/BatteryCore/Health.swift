@@ -184,11 +184,11 @@ public enum ChargerCheck {
     }
     public static func word(_ verdict: Verdict) -> String {
         switch verdict {
-        case .none: return "Not plugged in"
+        case .none: return "Nothing plugged in"
         case .noPower: return "No power comes in"
-        case .fine: return "Charger fine"
-        case .small: return "Small charger"
-        case .tooWeak: return "Charger too weak"
+        case .fine: return "Enough for the Mac"
+        case .small: return "Slow, under 45 W"
+        case .tooWeak: return "Too weak for the Mac"
         }
     }
 }

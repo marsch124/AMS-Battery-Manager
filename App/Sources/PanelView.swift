@@ -248,11 +248,11 @@ struct PanelView: View {
             // No charger in (0.6.4): the tile goes grey with a crossed-out plug, so blue always means a charger is really in.
             if let charger = reading.charger, model.chargerVerdict != .noPower {
                 tileButton(.charger, Tile(symbol: "powerplug.fill", part: .charger, ring: model.chargerVerdict == .tooWeak ? .note : nil, value: "\(charger.watts) W",
-                     label: "at most", detail: ChargerCheck.word(model.chargerVerdict), id: "tileCharger"))
+                     label: "Power in", detail: ChargerCheck.word(model.chargerVerdict), id: "tileCharger"))
             } else {
                 // Plugged in but nothing comes (0.6.5): grey like no charger, with an amber ring because it needs your eye.
                 let dead = model.chargerVerdict == .noPower
-                tileButton(.charger, Tile(symbol: "powerplug.fill", part: .charger, ring: dead ? .note : nil, value: dead ? "0 W" : "No charger", label: dead ? "Charger" : "",
+                tileButton(.charger, Tile(symbol: "powerplug.fill", part: .charger, ring: dead ? .note : nil, value: dead ? "0 W" : "Power in", label: dead ? "Power in" : "",
                      detail: ChargerCheck.word(model.chargerVerdict), id: "tileCharger", off: true), off: true)
             }
         }
@@ -360,24 +360,25 @@ struct PanelView: View {
             let name = reading.charger.map { "\($0.name): " } ?? ""
             switch model.chargerVerdict {
             case .tooWeak:
-                return (.charger, "Charger too weak",
-                        ["\(name)it gives at most \(most), but the Mac uses more than that right now, so the battery slowly empties even while plugged in.",
-                         "What to do: use the charger that came with this Mac (or a stronger one), plug the cable straight into the Mac, not through a hub or monitor.",
+                return (.charger, "Too weak for the Mac",
+                        ["\(name)it gives at most \(most), but the Mac uses more than that right now, so the Mac battery slowly empties even while plugged in.",
+                         "What to do: use the charger that came with this Mac (or a stronger one or a stronger power bank), plug the cable straight into the Mac, not through a hub or monitor.",
                          "Or close a heavy app (see Hungriest app below)."])
             case .small:
-                return (.charger, "Small charger",
-                        ["\(name)it gives at most \(most). Enough for light work, but charging is slow and heavy work can empty the battery.",
+                return (.charger, "Slow, under 45 W",
+                        ["\(name)it gives at most \(most). Enough for light work, but charging is slow and heavy work can empty the Mac battery.",
                          "For quick charging, use the charger that came with this Mac."])
             case .fine:
-                return (.charger, "Charger fine",
+                return (.charger, "Enough for the Mac",
                         ["\(name)it gives at most \(most): enough for this Mac. Nothing to do."])
             case .noPower:
                 return (.charger, "No power comes in",
-                        ["\(name)the Mac sees a charger at the plug, but 0 W comes from it. The battery runs the Mac.",
-                         "What to do: check that the charger is in the wall socket and the socket is on, push the cable in firmly at both ends, or try another cable or charger.",
-                         "A monitor or hub may give no power at all: plug the charger straight into the Mac."])
+                        ["Something is plugged in (a charger or a power bank), but 0 W comes from it. The Mac battery runs the Mac.",
+                         "A power bank: it may be empty or switched off. Charge it, or switch it on.",
+                         "A charger: check it is in the wall socket and the socket is on, push the cable in firmly at both ends, or try another cable.",
+                         "A monitor or hub may give no power at all: plug straight into the Mac."])
             case .none:
-                return (.charger, "Not plugged in", ["Plug in to see what the charger gives and whether it is enough."])
+                return (.charger, "Not plugged in", ["Nothing is plugged in: the Mac battery runs the Mac.", "Plug in a charger or a power bank to see what it gives and whether it is enough."])
             }
         case .apps:
             return (.mac, "Hungriest apps",
@@ -496,6 +497,24 @@ struct Tile: View {
     }
 }
 
+/// The Mac's own battery: a battery outline with a small laptop inside (0.7).
+struct MacBatterySign: View {
+    var size: CGFloat = 20
+    var body: some View {
+        // His ask: the Mac inside much larger. Drawn battery (body + tip) so the Mac sits clear inside it.
+        HStack(spacing: 1.5) {
+            ZStack {
+                RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+                    .strokeBorder(lineWidth: size * 0.1)
+                Image(systemName: "laptopcomputer").font(.system(size: size * 0.66, weight: .bold))
+            }
+            .frame(width: size * 1.6, height: size * 1.05)
+            RoundedRectangle(cornerRadius: 1.5).frame(width: size * 0.13, height: size * 0.38)
+        }
+        .accessibilityLabel("Mac battery")
+    }
+}
+
 /// The power river: what the charger gives, and where it goes — the Mac and the battery. On battery it runs
 /// from the battery to the Mac.
 struct RiverView: View {
@@ -507,28 +526,37 @@ struct RiverView: View {
     var body: some View {
         HStack(spacing: 0) {
             if reading.powered {
-                box("Charger", Words.watts(flow.fromCharger), symbol: "powerplug.fill", part: .charger, id: "riverCharger",
+                box("Power in", Words.watts(flow.fromCharger), symbol: "powerplug.fill", part: .charger, id: "riverCharger",
                     wiggle: moving && flow.fromCharger >= 0.5)
                     .frame(width: 112)
                 Streams(toMac: flow.toMac, toBattery: max(0, flow.toBattery), moving: moving).frame(width: 40, height: 90)
                 VStack(spacing: 6) {
-                    box("Mac", Words.watts(flow.toMac), symbol: "laptopcomputer", part: .chargerSoft, id: "riverMac")
-                    box("Battery", flow.batteryRests ? "resting" : Words.signedWatts(flow.toBattery),
-                        symbol: flow.toBattery >= 1 ? "battery.100percent.bolt" : "battery.75percent", part: .chargerSoft, id: "riverBattery")
+                    box("Mac uses", Words.watts(flow.toMac), symbol: "laptopcomputer", part: .chargerSoft, id: "riverMac")
+                    box("Mac battery", flow.batteryRests ? "resting" : Words.signedWatts(flow.toBattery),
+                        symbol: Self.macBattery, part: .chargerSoft, id: "riverBattery")
                 }
             } else {
-                box("Battery", Words.signedWatts(flow.toBattery), symbol: "battery.75percent", part: .chargerSoft, id: "riverBattery")
+                box("Mac battery", Words.signedWatts(flow.toBattery), symbol: Self.macBattery, part: .chargerSoft, id: "riverBattery")
                 Streams(toMac: flow.toMac, toBattery: 0, single: true, moving: moving).frame(width: 40, height: 42)
-                box("Mac", Words.watts(flow.toMac), symbol: "laptopcomputer", part: .chargerSoft, id: "riverMac")
+                box("Mac uses", Words.watts(flow.toMac), symbol: "laptopcomputer", part: .chargerSoft, id: "riverMac")
             }
         }
         .accessibilityIdentifier("river")
     }
 
+    /// The Mac's own battery (0.7): a battery with a small Mac inside, so it never reads as a power bank.
+    static let macBattery = "macBattery"
+
     private func box(_ name: String, _ figure: String, symbol: String, part: Part, id: String, wiggle: Bool = false) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: symbol).font(.system(size: 20, weight: .semibold)).frame(width: 30)
-                .symbolEffect(.wiggle.byLayer, options: .repeat(.periodic(delay: 2.0)), isActive: wiggle)
+            Group {
+                if symbol == Self.macBattery {
+                    MacBatterySign().frame(width: 38, height: 26)
+                } else {
+                    Image(systemName: symbol).font(.system(size: 20, weight: .semibold)).frame(width: 30)
+                        .symbolEffect(.wiggle.byLayer, options: .repeat(.periodic(delay: 2.0)), isActive: wiggle)
+                }
+            }
             VStack(alignment: .leading, spacing: 0) {
                 Text(name).font(.caption.weight(.medium))
                 Text(figure).font(.system(size: 17, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)

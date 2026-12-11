@@ -176,11 +176,11 @@ struct SettingsView: View {
                       isOn: Binding(get: { splashOn }, set: { splashOn = $0; UserDefaults.standard.set($0, forKey: SplashController.key) }),
                       id: "splashToggle")
             switchRow(.pages, "powerplug.fill", "Big battery when you plug in",
-                      "The same screen, with the power river, shows each time you plug in the charger.",
+                      "The same screen, with the power river, shows each time you plug in a charger or power bank.",
                       isOn: Binding(get: { splashPlugOn }, set: { splashPlugOn = $0; UserDefaults.standard.set($0, forKey: SplashController.plugKey) }),
                       id: "splashPlugToggle")
             switchRow(.pages, "powerplug", "Big battery when you unplug",
-                      "The same screen shows each time you pull out the charger.",
+                      "The same screen shows each time you pull out the cable.",
                       isOn: Binding(get: { splashUnplugOn }, set: { splashUnplugOn = $0; UserDefaults.standard.set($0, forKey: SplashController.unplugKey) }),
                       id: "splashUnplugToggle")
             switchRow(.pages, "battery.25percent", "Big battery under 20 %",
@@ -493,6 +493,8 @@ struct SettingsView: View {
         switch look {
         case .dot(let part):
             Circle().fill(part.fill).frame(width: 16, height: 16)
+        case .symbol(let name, let part) where name == RiverView.macBattery:
+            MacBatterySign(size: 11).foregroundStyle(part.words(scheme)).frame(width: 22)
         case .symbol(let name, let part):
             Image(systemName: name).font(.system(size: 14, weight: .semibold)).foregroundStyle(part.words(scheme)).frame(width: 18)
         case .mark(let mark):

@@ -96,7 +96,7 @@ public struct Reading: Equatable {
         reading.highToday = number(data["DailyMaxSoc"]).map { Int($0) }
         if reading.plugged, let adapter = list["AdapterDetails"] as? [String: Any], let watts = number(adapter["Watts"]), watts > 0 {
             let words = ((adapter["Name"] as? String) ?? (adapter["Description"] as? String) ?? "").lowercased()
-            let name = words.contains("magsafe") ? "MagSafe charger" : (words.contains("pd") || words.contains("usb")) ? "USB-C charger" : "Charger"
+            let name = words.contains("magsafe") ? "MagSafe charger" : (words.contains("pd") || words.contains("usb")) ? "USB-C power" : "Power in"
             reading.charger = Charger(watts: Int(watts), name: name)
         }
         if let telemetry = list["PowerTelemetryData"] as? [String: Any] {
